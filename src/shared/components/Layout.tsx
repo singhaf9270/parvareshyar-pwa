@@ -358,33 +358,41 @@ export const Layout: React.FC<LayoutProps> = ({
         </div>
       )}
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 grid grid-cols-5 gap-1 no-print">
-        {mobilePrimary.map((mod) => {
-          const Icon = mod.icon;
-          const active = mod.id === activeModuleId;
-          return (
-            <button
-              key={mod.id}
-              onClick={() => onSelectModule(mod.id)}
-              className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all ${
-                active
-                  ? 'text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <Icon className="w-5 h-5 mb-0.5" />
-              <span className="truncate max-w-full">{mod.shortTitle}</span>
-            </button>
-          );
-        })}
-        <button
-          onClick={() => setDrawerOpen(true)}
-          className="flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold text-slate-500 dark:text-slate-400"
-        >
-          <Menu className="w-5 h-5 mb-0.5" />
-          <span>سایر بخش‌ها</span>
-        </button>
+      {/* Mobile Bottom Navigation: every module is directly reachable by horizontal scrolling */}
+      <nav
+        aria-label="ناوبری بخش‌های پرورشیار"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 no-print"
+      >
+        <div className="flex items-stretch gap-1 overflow-x-auto overscroll-x-contain px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {modules.map((mod) => {
+            const Icon = mod.icon;
+            const active = mod.id === activeModuleId;
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => onSelectModule(mod.id)}
+                className={`shrink-0 min-w-[68px] flex flex-col items-center justify-center px-2 py-1.5 rounded-xl text-[10px] font-semibold transition-all ${
+                  active
+                    ? 'text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <Icon className="w-5 h-5 mb-0.5" />
+                <span className="whitespace-nowrap">{mod.shortTitle}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="shrink-0 min-w-[68px] flex flex-col items-center justify-center px-2 py-1.5 rounded-xl text-[10px] font-semibold text-slate-500 dark:text-slate-400"
+          >
+            <Menu className="w-5 h-5 mb-0.5" />
+            <span className="whitespace-nowrap">همه بخش‌ها</span>
+          </button>
+        </div>
       </nav>
     </div>
   );
