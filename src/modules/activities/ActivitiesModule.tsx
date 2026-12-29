@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   BookMarked,
+  History,
+  Sparkles,
   CheckCircle2,
   Circle,
   Edit3,
@@ -20,6 +22,8 @@ import {
   formatJalaliReadable,
   generateId,
   getTodayJalaliString,
+  getTodayJalali,
+  getJalaliDayDiff,
   toPersianDigits,
 } from '../../core/jalali/jalali';
 import { openPrintableReport } from '../../core/export/printExporter';
@@ -77,6 +81,17 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
   const settings = useLiveQuery(() => db.settings.get('default'));
   const activities = useLiveQuery(() => db.activities.orderBy('date').reverse().toArray()) ?? [];
   const students = useLiveQuery(() => db.students.toArray()) ?? [];
+  const occasions = useLiveQuery(async () => {
+    const [base, custom, overrides] = await Promise.all([db.baseOccasions.toArray(), db.customOccasions.toArray(), db.occasionOverrides.toArray()]);
+    const overrideMap = new Map(overrides.map((item) => [item.id, item]));
+    return [...base, ...custom].map((item) => {
+      const override = overrideMap.get(item.id);
+      if (override?.disabled) return null;
+      return { ...item, title: override?.customTitle || item.title, month: override?.customMonth || item.month, day: override?.customDay || item.day, description: override?.customDescription || item.description };
+    }).filter((item): item is NonNullable<typeof item> => Boolean(item));
+  }) ?? [];
+  const tournaments = useLiveQuery(() => db.tournaments.toArray()) ?? [];
+  const camps = useLiveQuery(() => db.camps.toArray()) ?? [];
 
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
@@ -149,6 +164,44 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
       return true;
     });
   }, [activities, filterStatus, filterCategory, filterDomain, search]);
+
+  const upcomingOccasions = useMemo(() => {
+    const today = getTodayJalali();
+    const todayIso = getTodayJalaliString();
+    return occasions.map((occasion) => {
+      const years = occasion.year ? [occasion.year] : [today.jy, today.jy + 1];
+      const upcoming = years.map((year) => {
+        const dateIso = `${year}/${String(occasion.month).padStart(2, '0')}/${String(occasion.day).padStart(2, '0')}`;
+        return { dateIso, daysAway: getJalaliDayDiff(dateIso, todayIso) };
+      }).filter((item) => item.daysAway >= 0 && item.daysAway <= 45).sort((a, b) => a.daysAway - b.daysAway)[0];
+      return upcoming ? { ...occasion, ...upcoming } : null;
+    }).filter((item): item is NonNullable<typeof item> => Boolean(item)).sort((a, b) => a.daysAway - b.daysAway).slice(0, 8);
+  }, [occasions]);
+
+  const completedHistory = useMemo(() => {
+    const completedActivities = activities.filter((item) => item.status === 'done').map((item) => ({ id: item.id, title: item.title, date: item.date, kind: ACTIVITY_CATEGORIES[item.category] }));
+    const completedTournaments = tournaments.filter((item) => item.status === 'completed').map((item) => ({ id: item.id, title: item.title, date: item.endDate || item.startDate, kind: 'مسابقه' }));
+    const completedCamps = camps.filter((item) => item.status === 'completed').map((item) => ({ id: item.id, title: item.title, date: item.date, kind: 'اردو' }));
+    return [...completedActivities, ...completedTournaments, ...completedCamps].sort((a, b) => b.date.localeCompare(a.date));
+  }, [activities, tournaments, camps]);
+
+  const normalizeActivityTitle = (value: string) =>
+    value.toLowerCase().replace(/[\u0640\u200c\sـ،؛:()\-]/g, '').replace(/برگزاری|اجرای|انجام/g, '');
+
+  const isAlreadyDone = (titleText: string) => {
+    const normalized = normalizeActivityTitle(titleText);
+    return completedHistory.some((item) => {
+      const previous = normalizeActivityTitle(item.title);
+      return previous === normalized || (normalized.length > 5 && previous.includes(normalized)) || (previous.length > 5 && normalized.includes(previous));
+    });
+  };
+
+  const occasionRecommendations = useMemo(() => upcomingOccasions.flatMap((occasion) =>
+    (occasion.suggestedActivities || []).map((suggestedTitle) => ({
+      title: suggestedTitle, occasionId: occasion.id, occasionTitle: occasion.title,
+      date: occasion.dateIso, daysAway: occasion.daysAway, primaryDomain: occasion.primaryDomain || EDUCATIONAL_DOMAINS[0],
+    }))
+  ).filter((item, index, all) => all.findIndex((other) => normalizeActivityTitle(other.title) === normalizeActivityTitle(item.title)) === index).slice(0, 8), [upcomingOccasions]);
 
   const catalogSuggestions = useMemo(() => {
     if (!catalogSearch.trim()) return [];
@@ -312,6 +365,35 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
 
   return (
     <div className="space-y-5">
+      {/* Smart suggestions and completed history */}
+      {(occasionRecommendations.length > 0 || completedHistory.length > 0) && (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          {occasionRecommendations.length > 0 && <section className="glass-card p-4 space-y-3">
+            <div className="flex items-center gap-2"><Sparkles className="w-5 h-5 text-amber-500" /><div>
+              <h2 className="font-bold text-sm">پیشنهادهای هوشمند این روزها</h2><p className="text-[11px] text-slate-500">بر اساس مناسبت‌های تقویم مدرسه در ۴۵ روز آینده</p>
+            </div></div>
+            <div className="space-y-2">{occasionRecommendations.map((item) => {
+              const done = isAlreadyDone(item.title);
+              return <div key={`${item.occasionId}-${item.title}`} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-2.5">
+                <div className="min-w-0"><div className="text-xs font-semibold">{item.title}</div><div className="text-[10px] text-slate-500 mt-1">{item.occasionTitle} · {item.daysAway === 0 ? 'امروز' : `${toPersianDigits(item.daysAway)} روز دیگر`}</div></div>
+                {done ? <span className="shrink-0 text-[10px] text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> قبلاً انجام شده</span> :
+                  <button onClick={() => { openNew(); setTitle(item.title); setPrimaryDomain(EDUCATIONAL_DOMAINS.includes(item.primaryDomain as never) ? item.primaryDomain : EDUCATIONAL_DOMAINS[0]); setOccasionId(item.occasionId); setDate(item.date); }} className="btn-secondary text-[10px] shrink-0">افزودن</button>}
+              </div>;
+            })}</div>
+          </section>}
+          {completedHistory.length > 0 && <section className="glass-card p-4 space-y-3">
+            <div className="flex items-center gap-2"><History className="w-5 h-5 text-emerald-600" /><div>
+              <h2 className="font-bold text-sm">فعالیت‌هایی که قبلاً انجام شده‌اند</h2><p className="text-[11px] text-slate-500">شامل فعالیت‌ها، مسابقات و اردوهای ثبت‌شده</p>
+            </div></div>
+            <div className="space-y-1.5 max-h-52 overflow-y-auto">{completedHistory.slice(0, 12).map((item) =>
+              <div key={`${item.kind}-${item.id}`} className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
+                <span className="truncate">{item.title}</span><span className="text-[10px] text-emerald-700 dark:text-emerald-400 shrink-0">{item.kind} · انجام‌شده</span>
+              </div>
+            )}</div>
+          </section>}
+        </div>
+      )}
+
       {/* Toolbar */}
       <div className="glass-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
