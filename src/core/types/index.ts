@@ -1,5 +1,15 @@
 export type ThemeMode = 'light' | 'dark';
 
+export type EducationalDomain =
+  | 'اعتقادی، عبادی و اخلاقی'
+  | 'اجتماعی و سیاسی'
+  | 'زیستی و بدنی'
+  | 'زیبایی‌شناختی و هنری'
+  | 'علمی و فناورانه'
+  | 'اقتصادی و حرفه‌ای';
+
+export type ActivityRecurrence = 'once' | 'daily' | 'weekly' | 'monthly' | 'seasonal' | 'yearly';
+
 export interface AppSettings {
   id: string; // 'default'
   schoolName: string;
@@ -23,10 +33,27 @@ export interface OccasionBase {
   title: string;
   month: number; // 1..12 Jalali
   day: number;   // 1..31 Jalali
+  year?: number; // optional: set for lunar events specific to 1405 or 1406
   category: OccasionCategory;
+  axis?: string; // محور
+  primaryDomain?: string; // ساحت اصلی
+  relatedDomains?: string[]; // ساحت‌های مرتبط
   isHoliday?: boolean;
   description?: string;
   suggestedActivities?: string[];
+}
+
+export interface OccasionPeriod {
+  id: string;
+  rangeLabel: string;
+  startMonth: number;
+  startDay: number;
+  endMonth: number;
+  endDay: number;
+  title: string;
+  axis: string;
+  primaryDomain: string;
+  relatedDomains: string[];
 }
 
 export interface OccasionOverride {
@@ -41,7 +68,6 @@ export interface OccasionOverride {
 }
 
 export interface CustomOccasion extends OccasionBase {
-  year?: number; // optional: if set, occurs only in that Jalali year; otherwise recurring yearly
   notes?: string;
   createdAt: string;
 }
@@ -53,6 +79,9 @@ export interface MergedOccasion {
   day: number;
   year?: number;
   category: OccasionCategory;
+  axis: string;
+  primaryDomain: string;
+  relatedDomains: string[];
   isHoliday: boolean;
   description: string;
   suggestedActivities: string[];
@@ -67,12 +96,13 @@ export interface OccasionBankFile {
   updatedAt: string;
   description?: string;
   occasions: OccasionBase[];
+  periods?: OccasionPeriod[];
 }
 
 export interface Classroom {
   id: string;
-  name: string;   // e.g. 'هفتم ۱'
-  grade: string;  // e.g. 'پایه هفتم'
+  name: string;
+  grade: string;
   advisor?: string;
   createdAt: string;
 }
@@ -81,14 +111,25 @@ export interface Student {
   id: string;
   fullName: string;
   classId: string;
-  code?: string; // minimal optional identifier (no sensitive personal info required)
-  talents: string[]; // e.g. ['قرآن', 'فوتسال', 'خوشنویسی']
+  code?: string;
+  talents: string[];
   groupIds: string[];
   notes?: string;
   createdAt: string;
 }
 
-export type GroupRoleType = 'council' | 'quran' | 'sport' | 'cultural' | 'basij' | 'other';
+export type GroupRoleType =
+  | 'council'
+  | 'basij'
+  | 'pishtazan'
+  | 'red_crescent'
+  | 'islamic_assoc'
+  | 'heyat'
+  | 'jihadi'
+  | 'quran'
+  | 'sport'
+  | 'cultural'
+  | 'other';
 
 export interface StudentGroup {
   id: string;
@@ -104,11 +145,15 @@ export type ActivityCategory =
   | 'celebration'  // جشن و مناسبت
   | 'camp'         // اردو و بازدید
   | 'prayer'       // نماز جماعت
-  | 'quran'        // برنامه‌های قرآنی
-  | 'exhibition'   // نمایشگاه
+  | 'quran'        // برنامه‌های قرآنی و مذهبی
+  | 'exhibition'   // نمایشگاه و کتابخوانی
   | 'meeting'      // جلسات و شورا
   | 'competition'  // مسابقه
-  | 'cultural';    // فعالیت فرهنگی و هنری
+  | 'cultural'     // فرهنگی و هنری
+  | 'sport'        // ورزش و سلامت
+  | 'social'       // اجتماعی و جهادی
+  | 'skills'       // مهارت‌های زندگی
+  | 'admin';       // امور مدیریتی و مستندسازی
 
 export type ActivityStatus = 'planned' | 'in_progress' | 'done' | 'cancelled';
 export type ActivityPriority = 'low' | 'medium' | 'high';
@@ -123,6 +168,9 @@ export interface Activity {
   id: string;
   title: string;
   category: ActivityCategory;
+  primaryDomain?: string; // ساحت اصلی سند تحول بنیادین
+  organization?: string;  // تشکل مرتبط
+  recurrence?: ActivityRecurrence;
   date: string; // Jalali YYYY/MM/DD
   time?: string;
   status: ActivityStatus;
@@ -148,13 +196,13 @@ export interface TournamentParticipant {
   name: string;
   studentId?: string;
   classLabel?: string;
-  members?: string[]; // for team entries
+  members?: string[];
   seed?: number;
 }
 
 export interface MatchItem {
   id: string;
-  round: number; // 1-based
+  round: number;
   matchIndex: number;
   participantAId: string | null;
   participantBId: string | null;
@@ -178,13 +226,13 @@ export interface Tournament {
   category: TournamentCategory;
   format: TournamentFormat;
   status: TournamentStatus;
-  startDate: string; // Jalali YYYY/MM/DD
+  startDate: string;
   endDate?: string;
   description?: string;
   isTeamBased: boolean;
   participants: TournamentParticipant[];
   matches: MatchItem[];
-  scores: ScoreEntry[]; // used for 'scoring' format
+  scores: ScoreEntry[];
   championId?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -223,7 +271,7 @@ export interface CampTrip {
   id: string;
   title: string;
   destination: string;
-  date: string; // Jalali YYYY/MM/DD
+  date: string;
   supervisor: string;
   status: 'planning' | 'ready' | 'completed' | 'cancelled';
   estimatedCostPerStudent: number;
@@ -235,12 +283,12 @@ export interface CampTrip {
 
 export interface PrayerRecord {
   id: string;
-  date: string; // Jalali YYYY/MM/DD
+  date: string;
   imamName: string;
   muezzinStudentId?: string;
   muezzinName?: string;
   attendeeCount: number;
-  topic?: string; // موضوع احکام یا سخنرانی کوتاه بین دو نماز
+  topic?: string;
   notes?: string;
   createdAt: string;
 }
@@ -252,9 +300,9 @@ export interface AwardRecord {
   studentId?: string;
   classLabel?: string;
   reason: string;
-  date: string; // Jalali YYYY/MM/DD
+  date: string;
   category: 'sport' | 'quran' | 'cultural' | 'academic' | 'ethics';
-  rankLabel?: string; // e.g. 'رتبه اول'
+  rankLabel?: string;
   certificateTheme: 'emerald' | 'gold' | 'navy';
   createdAt: string;
 }
@@ -263,19 +311,21 @@ export interface ProgramTemplate {
   id: string;
   title: string;
   category: ActivityCategory;
+  primaryDomain?: string;
   description: string;
   steps: string[];
   estimatedDuration: string;
   tags: string[];
   isCustom?: boolean;
+  isFeatured?: boolean;
 }
 
 export interface BudgetTransaction {
   id: string;
   title: string;
   type: 'income' | 'expense';
-  amount: number; // Toman
-  date: string; // Jalali YYYY/MM/DD
+  amount: number;
+  date: string;
   category: string;
   relatedActivityId?: string;
   receiptNote?: string;
@@ -288,11 +338,92 @@ export interface ArchiveDocument {
   fileName: string;
   mimeType: string;
   sizeBytes: number;
-  dataUrl: string; // Compressed Base64/DataURL for offline portability in backups
+  dataUrl: string;
   category: 'photo' | 'letter' | 'report' | 'poster' | 'other';
-  date: string; // Jalali YYYY/MM/DD
+  date: string;
   relatedModule?: string;
   notes?: string;
+  createdAt: string;
+}
+
+/* ===== V2 NEW DOMAIN TYPES ===== */
+
+export type PriorityStatus = 'not_started' | 'in_progress' | 'completed';
+
+export interface MinistryPriorityItem {
+  id: string;
+  area: string;
+  title: string;
+  minimumTarget: string;
+  status: PriorityStatus;
+  notes: string;
+  updatedAt?: string;
+}
+
+export interface CouncilPlanItem {
+  id: string;
+  monthName: string;
+  monthNumber: number;
+  title: string;
+  description: string;
+  primaryDomain: string;
+  done: boolean;
+  notes: string;
+}
+
+export interface MorningScheduleDay {
+  id: string;
+  weekdayIndex: number; // 0=شنبه .. 4=چهارشنبه
+  dayName: string;
+  theme: string;
+  suggestedContent: string;
+  hostStudentName: string;
+  notes: string;
+}
+
+export interface LeaguePointRecord {
+  id: string;
+  classId: string;
+  className: string;
+  criterion: string;
+  points: number;
+  date: string; // Jalali YYYY/MM/DD
+  monthKey: string; // YYYY/MM
+  note?: string;
+  createdAt: string;
+}
+
+export interface StudentRoleAssignment {
+  id: string;
+  roleTitle: string;
+  studentId?: string;
+  studentName: string;
+  classLabel: string;
+  monthLabel: string;
+  active: boolean;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface GoodDeedEntry {
+  id: string;
+  text: string;
+  studentName?: string;
+  classLabel?: string;
+  isAnonymous: boolean;
+  date: string;
+  readInMorning: boolean;
+  createdAt: string;
+}
+
+export interface HonorWallEntry {
+  id: string;
+  badgeTitle: string; // e.g. 'بهترین کمک به دوست'
+  studentId?: string;
+  studentName: string;
+  classLabel: string;
+  reason: string;
+  date: string;
   createdAt: string;
 }
 
@@ -306,6 +437,7 @@ export interface BackupPayload {
   data: {
     settings: AppSettings[];
     baseOccasions: OccasionBase[];
+    occasionPeriods?: OccasionPeriod[];
     occasionOverrides: OccasionOverride[];
     customOccasions: CustomOccasion[];
     classrooms: Classroom[];
@@ -319,5 +451,12 @@ export interface BackupPayload {
     templates: ProgramTemplate[];
     budget: BudgetTransaction[];
     archiveDocs: ArchiveDocument[];
+    ministryPriorities?: MinistryPriorityItem[];
+    councilPlan?: CouncilPlanItem[];
+    morningSchedule?: MorningScheduleDay[];
+    leaguePoints?: LeaguePointRecord[];
+    studentRoles?: StudentRoleAssignment[];
+    goodDeeds?: GoodDeedEntry[];
+    honorWall?: HonorWallEntry[];
   };
 }

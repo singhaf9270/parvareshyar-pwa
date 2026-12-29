@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getOrCreateSettings, requestPersistentStorage } from './core/db/database';
-import { ensureBuiltinTemplates } from './core/db/seedData';
+import { ensureBuiltinTemplates, ensureStrategicDefaults } from './core/db/seedData';
 import { syncOccasionsBankFromPublic } from './core/storage/occasionsManager';
 import { APP_MODULES } from './core/registry/moduleRegistry';
 import { useTheme } from './core/hooks/useTheme';
 import { usePWA } from './core/hooks/usePWA';
-import { useAppUpdate } from './core/hooks/useAppUpdate';
 import { ToastProvider, useToast } from './core/hooks/useToast';
 import { Layout } from './shared/components/Layout';
 import type { ModuleId, ModuleNavigationPayload } from './core/types/module';
@@ -18,7 +17,6 @@ const AppShell: React.FC = () => {
 
   const { theme, toggleTheme } = useTheme();
   const { isOnline, canInstall, triggerInstall } = usePWA();
-  const { currentVersion, update } = useAppUpdate();
   const { showToast } = useToast();
 
   const settings = useLiveQuery(() => db.settings.get('default'));
@@ -33,10 +31,18 @@ const AppShell: React.FC = () => {
 
   useEffect(() => {
     async function bootstrap() {
-      await getOrCreateSettings();
+      const currentSettings = await getOrCreateSettings();
       await ensureBuiltinTemplates();
-      const baseCount = await db.baseOccasions.count();
-      if (baseCount === 0) {
+      await ensureStrategicDefaults();
+      const [baseCount, periodCount] = await Promise.all([
+        db.baseOccasions.count(),
+        db.occasionPeriods.count(),
+      ]);
+      if (
+        baseCount === 0 ||
+        periodCount === 0 ||
+        currentSettings.occasionsBankVersion !== '1405-1406.2.0'
+      ) {
         await syncOccasionsBankFromPublic();
       }
       requestPersistentStorage();
@@ -72,7 +78,7 @@ const AppShell: React.FC = () => {
   if (booting) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 gap-3">
-        <img src={`${import.meta.env.BASE_URL}icons/icon-192.svg`} alt="پرورشیار" className="w-16 h-16 animate-pulse" />
+        <img src="./icons/icon-192.svg" alt="پرورشیار" className="w-16 h-16 animate-pulse" />
         <div className="font-bold text-brand-700 dark:text-brand-300 text-sm">
           در حال آماده‌سازی دفتر آفلاین پرورشیار...
         </div>
@@ -98,9 +104,6 @@ const AppShell: React.FC = () => {
         if (accepted) showToast('پرورشیار با موفقیت روی دستگاه شما نصب شد!');
       }}
       needsBackupWarning={needsBackupWarning}
-      currentVersion={currentVersion}
-      update={update}
-      onReloadForUpdate={() => window.location.reload()}
     >
       <ActiveComponent
         onNavigate={handleNavigate}

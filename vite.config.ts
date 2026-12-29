@@ -1,14 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { readFileSync } from 'node:fs';
-
-const appPackage = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 export default defineConfig({
-  // GitHub Pages serves this project from /parvareshyar-pwa/, not the domain root.
-  base: '/parvareshyar-pwa/',
-  define: { __APP_VERSION__: JSON.stringify(appPackage.version) },
+  base: process.env.VITE_BASE_PATH || './',
   plugins: [
     react(),
     VitePWA({
@@ -17,11 +12,10 @@ export default defineConfig({
       manifest: {
         name: 'پرورشیار | دفتر هوشمند معاونت پرورشی',
         short_name: 'پرورشیار',
-        description: 'سامانه جامع، ماژولار و آفلاین مدیریت فعالیت‌های پرورشی، تقویم مناسبت‌ها، مسابقات و دانش‌آموزان مدارس',
+        description: 'سامانه جامع، ماژولار و آفلاین مدیریت فعالیت‌های پرورشی، تقویم مناسبت‌ها، مسابقات، لیگ پرورشی و اولویت‌های مدارس',
         lang: 'fa',
         dir: 'rtl',
         start_url: './',
-        scope: './',
         display: 'standalone',
         orientation: 'any',
         theme_color: '#0f766e',
@@ -43,12 +37,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
-        globIgnores: ['version.json'],
         runtimeCaching: [
-          {
-            urlPattern: /\/version\.json$/i,
-            handler: 'NetworkOnly'
-          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'StaleWhileRevalidate',
@@ -67,7 +56,7 @@ export default defineConfig({
             }
           },
           {
-            urlPattern: /\/data\/occasions-bank\.json$/i,
+            urlPattern: /data\/occasions-bank\.json$/i,
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'occasions-bank-cache'

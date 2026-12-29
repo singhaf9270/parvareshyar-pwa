@@ -24,10 +24,15 @@ import type { ModuleProps } from '../../core/types/module';
 
 const GROUP_TYPES: Record<GroupRoleType, string> = {
   council: 'شورای دانش‌آموزی',
-  quran: 'گروه قرآنی و نماز',
+  basij: 'بسیج دانش‌آموزی',
+  pishtazan: 'سازمان دانش‌آموزی / پیشتازان',
+  red_crescent: 'هلال احمر دانش‌آموزی',
+  islamic_assoc: 'انجمن اسلامی دانش‌آموزی',
+  heyat: 'هیئت مذهبی مدرسه',
+  jihadi: 'گروه‌های جهادی',
+  quran: 'گروه قرآنی و یاران نماز',
   sport: 'تیم ورزشی',
-  cultural: 'کمیته فرهنگی و رسانه',
-  basij: 'تشکل دانش‌آموزی',
+  cultural: 'گروه سرود، هنری و رسانه',
   other: 'سایر گروه‌ها',
 };
 

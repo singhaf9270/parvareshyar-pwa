@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  BookMarked,
   CheckCircle2,
   Circle,
   Edit3,
@@ -10,6 +11,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import { db } from '../../core/db/database';
+import {
+  ACTIVITIES_CATALOG,
+  EDUCATIONAL_DOMAINS,
+  STUDENT_ORGANIZATIONS,
+} from '../../core/data/parvareshCatalog';
 import {
   formatJalaliReadable,
   generateId,
@@ -24,6 +30,7 @@ import type {
   Activity,
   ActivityCategory,
   ActivityPriority,
+  ActivityRecurrence,
   ActivityStatus,
   ActivitySubtask,
 } from '../../core/types';
@@ -32,13 +39,26 @@ import type { ModuleProps } from '../../core/types/module';
 export const ACTIVITY_CATEGORIES: Record<ActivityCategory, string> = {
   morning: 'مراسم صبحگاه',
   celebration: 'جشن و مناسبت',
-  camp: 'اردو و بازدید',
+  camp: 'اردو و زیارت',
   prayer: 'نماز جماعت',
-  quran: 'برنامه‌های قرآنی',
-  exhibition: 'نمایشگاه',
-  meeting: 'جلسات و شورا',
-  competition: 'مسابقه',
+  quran: 'قرآنی و مذهبی',
+  exhibition: 'کتابخوانی و نمایشگاه',
+  meeting: 'شورا و تشکل‌ها',
+  competition: 'مسابقه و جشنواره',
   cultural: 'فرهنگی و هنری',
+  sport: 'ورزش و سلامت',
+  social: 'اجتماعی و جهادی',
+  skills: 'مهارت‌های زندگی',
+  admin: 'مدیریتی و مستندسازی',
+};
+
+const RECURRENCE_LABELS: Record<ActivityRecurrence, string> = {
+  once: 'یک‌باره',
+  daily: 'روزانه',
+  weekly: 'هفتگی',
+  monthly: 'ماهانه',
+  seasonal: 'فصلی',
+  yearly: 'سالانه',
 };
 
 const STATUS_LABELS: Record<ActivityStatus, { label: string; color: string }> = {
@@ -49,6 +69,7 @@ const STATUS_LABELS: Record<ActivityStatus, { label: string; color: string }> = 
 };
 
 export const ActivitiesModule: React.FC<ModuleProps> = ({
+  onNavigate,
   incomingPayload,
   clearIncomingPayload,
 }) => {
@@ -60,12 +81,16 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [filterDomain, setFilterDomain] = useState<string>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Activity | null>(null);
 
   // Form fields
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<ActivityCategory>('celebration');
+  const [primaryDomain, setPrimaryDomain] = useState<string>(EDUCATIONAL_DOMAINS[0]);
+  const [organization, setOrganization] = useState<string>('');
+  const [recurrence, setRecurrence] = useState<ActivityRecurrence>('once');
   const [date, setDate] = useState(getTodayJalaliString());
   const [time, setTime] = useState('08:00');
   const [status, setStatus] = useState<ActivityStatus>('planned');
@@ -76,6 +101,7 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
   const [notes, setNotes] = useState('');
   const [subtasksText, setSubtasksText] = useState('');
   const [participantIds, setParticipantIds] = useState<string[]>([]);
+  const [catalogSearch, setCatalogSearch] = useState('');
 
   useEffect(() => {
     if (incomingPayload?.action === 'new') {
@@ -83,6 +109,13 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
       setEditing(null);
       setTitle(typeof pre.title === 'string' ? pre.title : '');
       setCategory((pre.category as ActivityCategory) || 'celebration');
+      setPrimaryDomain(
+        typeof pre.primaryDomain === 'string' && pre.primaryDomain
+          ? pre.primaryDomain
+          : EDUCATIONAL_DOMAINS[1]
+      );
+      setOrganization(typeof pre.organization === 'string' ? pre.organization : '');
+      setRecurrence((pre.recurrence as ActivityRecurrence) || 'once');
       setDate(typeof pre.date === 'string' ? pre.date : getTodayJalaliString());
       setTime('08:00');
       setStatus('planned');
@@ -93,6 +126,7 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
       setNotes('');
       setSubtasksText(Array.isArray(pre.steps) ? (pre.steps as string[]).join('\n') : '');
       setParticipantIds([]);
+      setCatalogSearch('');
       setModalOpen(true);
       clearIncomingPayload();
     }
@@ -102,22 +136,35 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
     return activities.filter((a) => {
       if (filterStatus !== 'all' && a.status !== filterStatus) return false;
       if (filterCategory !== 'all' && a.category !== filterCategory) return false;
+      if (filterDomain !== 'all' && a.primaryDomain !== filterDomain) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         return (
           a.title.toLowerCase().includes(q) ||
           (a.responsible || '').toLowerCase().includes(q) ||
+          (a.organization || '').toLowerCase().includes(q) ||
           (a.description || '').toLowerCase().includes(q)
         );
       }
       return true;
     });
-  }, [activities, filterStatus, filterCategory, search]);
+  }, [activities, filterStatus, filterCategory, filterDomain, search]);
+
+  const catalogSuggestions = useMemo(() => {
+    if (!catalogSearch.trim()) return [];
+    const q = catalogSearch.trim().toLowerCase();
+    return ACTIVITIES_CATALOG.filter(
+      (c) => c.title.toLowerCase().includes(q) || c.section.toLowerCase().includes(q)
+    ).slice(0, 6);
+  }, [catalogSearch]);
 
   const openNew = () => {
     setEditing(null);
     setTitle('');
     setCategory('celebration');
+    setPrimaryDomain(EDUCATIONAL_DOMAINS[0]);
+    setOrganization('');
+    setRecurrence('once');
     setDate(getTodayJalaliString());
     setTime('08:00');
     setStatus('planned');
@@ -128,6 +175,7 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
     setNotes('');
     setSubtasksText('');
     setParticipantIds([]);
+    setCatalogSearch('');
     setModalOpen(true);
   };
 
@@ -135,6 +183,9 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
     setEditing(act);
     setTitle(act.title);
     setCategory(act.category);
+    setPrimaryDomain(act.primaryDomain || EDUCATIONAL_DOMAINS[0]);
+    setOrganization(act.organization || '');
+    setRecurrence(act.recurrence || 'once');
     setDate(act.date);
     setTime(act.time || '08:00');
     setStatus(act.status);
@@ -145,6 +196,7 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
     setNotes(act.notes || '');
     setSubtasksText(act.subtasks.map((s) => s.title).join('\n'));
     setParticipantIds(act.participantStudentIds || []);
+    setCatalogSearch('');
     setModalOpen(true);
   };
 
@@ -166,6 +218,9 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
       await db.activities.update(editing.id, {
         title: title.trim(),
         category,
+        primaryDomain,
+        organization: organization || undefined,
+        recurrence,
         date,
         time,
         status,
@@ -184,6 +239,9 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
         id: generateId('act'),
         title: title.trim(),
         category,
+        primaryDomain,
+        organization: organization || undefined,
+        recurrence,
         date,
         time,
         status,
@@ -230,22 +288,22 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
       <tr>
         <td>${toPersianDigits(i + 1)}</td>
         <td><strong>${a.title}</strong></td>
-        <td>${ACTIVITY_CATEGORIES[a.category]}</td>
+        <td>${a.primaryDomain || '-'}</td>
+        <td>${a.organization || ACTIVITY_CATEGORIES[a.category]}</td>
         <td>${formatJalaliReadable(a.date)}</td>
-        <td>${a.responsible || '-'}</td>
         <td>${STATUS_LABELS[a.status].label}</td>
       </tr>`
       )
       .join('');
 
     openPrintableReport({
-      title: 'گزارش برنامه و فعالیت‌های پرورشی',
+      title: 'گزارش برنامه و فعالیت‌های پرورشی (تفکیک ساحت)',
       schoolName: settings?.schoolName || 'معاونت پرورشی مدرسه',
       subtitle: `تعداد کل موارد: ${toPersianDigits(filtered.length)}`,
       bodyHtml: `
         <table>
           <thead>
-            <tr><th>ردیف</th><th>عنوان فعالیت</th><th>دسته</th><th>تاریخ</th><th>مسئول</th><th>وضعیت</th></tr>
+            <tr><th>ردیف</th><th>عنوان فعالیت</th><th>ساحت اصلی</th><th>تشکل / دسته</th><th>تاریخ</th><th>وضعیت</th></tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
         </table>`,
@@ -262,10 +320,22 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="جست‌وجو در عنوان، مسئول یا توضیحات..."
+              placeholder="جست‌وجو در عنوان، تشکل یا مسئول..."
               className="input-field !pr-9"
             />
           </div>
+          <select
+            value={filterDomain}
+            onChange={(e) => setFilterDomain(e.target.value)}
+            className="input-field !w-auto"
+          >
+            <option value="all">همه ۶ ساحت</option>
+            {EDUCATIONAL_DOMAINS.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
           <select
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value)}
@@ -292,7 +362,14 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
           </select>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => onNavigate({ moduleId: 'strategic', action: 'catalog' })}
+            className="btn-secondary text-xs"
+          >
+            <BookMarked className="w-4 h-4 text-brand-600" />
+            کاتالوگ ۱۶۹ فعالیت
+          </button>
           <button onClick={handlePrintList} className="btn-secondary text-xs">
             <Printer className="w-4 h-4" />
             چاپ / PDF
@@ -322,8 +399,13 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300">
-                        {ACTIVITY_CATEGORIES[act.category]}
+                        {ACTIVITY_CATEGORIES[act.category] || 'فعالیت'}
                       </span>
+                      {act.primaryDomain && (
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                          {act.primaryDomain}
+                        </span>
+                      )}
                       <span
                         className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${STATUS_LABELS[act.status].color}`}
                       >
@@ -351,7 +433,12 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
                   </h3>
                   <div className="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-1">
                     <span>تاریخ: {formatJalaliReadable(act.date)}</span>
-                    {act.time && <span>ساعت: {toPersianDigits(act.time)}</span>}
+                    {act.recurrence && act.recurrence !== 'once' && (
+                      <span className="text-brand-700 dark:text-brand-400 font-semibold">
+                        دوره: {RECURRENCE_LABELS[act.recurrence]}
+                      </span>
+                    )}
+                    {act.organization && <span>تشکل: {act.organization}</span>}
                     {act.responsible && <span>مسئول: {act.responsible}</span>}
                   </div>
 
@@ -429,6 +516,41 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={handleSave} className="space-y-4">
+          {/* Quick lookup from 169-item Catalog */}
+          {!editing && (
+            <div className="p-3 rounded-2xl bg-brand-50/60 dark:bg-brand-950/30 border border-brand-200/60 dark:border-brand-800/50 space-y-2">
+              <label className="label-text !mb-1 text-brand-800 dark:text-brand-300">
+                انتخاب سریع از بانک ۱۶۹ فعالیت استاندارد (اختیاری):
+              </label>
+              <input
+                value={catalogSearch}
+                onChange={(e) => setCatalogSearch(e.target.value)}
+                className="input-field !py-2 text-xs"
+                placeholder="جست‌وجو مثلاً: اعتکاف، کتابخانه، راهیان پیشرفت، مهارت نه گفتن..."
+              />
+              {catalogSuggestions.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {catalogSuggestions.map((item) => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      onClick={() => {
+                        setTitle(item.title);
+                        if (EDUCATIONAL_DOMAINS.includes(item.primaryDomain as never)) {
+                          setPrimaryDomain(item.primaryDomain);
+                        }
+                        setCatalogSearch('');
+                      }}
+                      className="text-[11px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-brand-200 dark:border-brand-700 hover:bg-brand-100 transition-colors"
+                    >
+                      + {item.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <div>
             <label className="label-text">عنوان فعالیت *</label>
             <input
@@ -442,13 +564,59 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="label-text">نوع فعالیت</label>
+              <label className="label-text">دسته فعالیت</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ActivityCategory)}
                 className="input-field"
               >
                 {Object.entries(ACTIVITY_CATEGORIES).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label-text">ساحت اصلی (سند تحول)</label>
+              <select
+                value={primaryDomain}
+                onChange={(e) => setPrimaryDomain(e.target.value)}
+                className="input-field"
+              >
+                {EDUCATIONAL_DOMAINS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label-text">تشکل / مجری مرتبط</label>
+              <select
+                value={organization}
+                onChange={(e) => setOrganization(e.target.value)}
+                className="input-field"
+              >
+                <option value="">-- عمومی / معاونت پرورشی --</option>
+                {STUDENT_ORGANIZATIONS.map((org) => (
+                  <option key={org.id} value={org.name}>
+                    {org.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="label-text">دوره تکرار</label>
+              <select
+                value={recurrence}
+                onChange={(e) => setRecurrence(e.target.value as ActivityRecurrence)}
+                className="input-field"
+              >
+                {Object.entries(RECURRENCE_LABELS).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>

@@ -2,9 +2,11 @@ import {
   Award,
   Calendar,
   CheckSquare,
+  ClipboardCheck,
   Compass,
   LayoutDashboard,
   Settings,
+  Star,
   Trophy,
   Users,
   Wallet,
@@ -13,6 +15,8 @@ import type { AppModule } from '../types/module';
 import { DashboardModule } from '../../modules/dashboard/DashboardModule';
 import { CalendarModule } from '../../modules/calendar/CalendarModule';
 import { ActivitiesModule } from '../../modules/activities/ActivitiesModule';
+import { StrategicPlanModule } from '../../modules/strategic/StrategicPlanModule';
+import { StudentEngagementModule } from '../../modules/engagement/StudentEngagementModule';
 import { TournamentsModule } from '../../modules/tournaments/TournamentsModule';
 import { StudentsModule } from '../../modules/students/StudentsModule';
 import { CampsAndProgramsModule } from '../../modules/camps/CampsAndProgramsModule';
@@ -20,11 +24,6 @@ import { AwardsAndTemplatesModule } from '../../modules/awards/AwardsAndTemplate
 import { FinanceAndArchiveModule } from '../../modules/finance-archive/FinanceAndArchiveModule';
 import { SettingsModule } from '../../modules/settings/SettingsModule';
 
-/**
- * Central Plug-and-Play Module Registry.
- * To add a new feature module in the future, create its folder under src/modules/
- * and register one entry here without touching any existing module!
- */
 export const APP_MODULES: AppModule[] = [
   {
     id: 'dashboard',
@@ -38,9 +37,9 @@ export const APP_MODULES: AppModule[] = [
   },
   {
     id: 'calendar',
-    title: 'تقویم و مناسبت‌ها',
+    title: 'تقویم ۱۴۰۵-۱۴۰۶ و بازه‌ها',
     shortTitle: 'تقویم',
-    description: 'تقویم شمسی متصل به بانک مستقل مناسبت‌های ملی، مذهبی و مدرسه',
+    description: 'تقویم شمسی و قمری، ۱۷ بازه مناسبتی و فیلتر ۶ ساحت سند تحول بنیادین',
     icon: Calendar,
     group: 'core',
     showInMobileNav: true,
@@ -50,11 +49,30 @@ export const APP_MODULES: AppModule[] = [
     id: 'activities',
     title: 'فعالیت‌ها و مراسم',
     shortTitle: 'فعالیت‌ها',
-    description: 'برنامه‌ریزی صبحگاه، جشن‌ها، وظایف اجرایی و پیگیری مراحل کار',
+    description: 'برنامه‌ریزی بر اساس ۶ ساحت، تشکل‌ها، وظایف اجرایی و پیگیری مراحل',
     icon: CheckSquare,
     group: 'core',
     showInMobileNav: true,
     component: ActivitiesModule,
+  },
+  {
+    id: 'strategic',
+    title: 'اولویت‌ها، شورا و صبحگاه',
+    shortTitle: 'اولویت‌ها',
+    description: 'شاخص‌های ۲۶گانه، نقشه راه، برنامه سالانه شورا، صبحگاه و بانک ۱۶۹ فعالیت',
+    icon: ClipboardCheck,
+    group: 'core',
+    component: StrategicPlanModule,
+  },
+  {
+    id: 'engagement',
+    title: 'لیگ پرورشی و مشارکت',
+    shortTitle: 'لیگ پرورشی',
+    description: 'لیگ امتیازدهی کلاس‌ها، کارت مأموریت ماهانه، صندوق کارهای خوب و دیوار افتخار',
+    icon: Star,
+    group: 'management',
+    showInMobileNav: true,
+    component: StudentEngagementModule,
   },
   {
     id: 'tournaments',
@@ -63,14 +81,13 @@ export const APP_MODULES: AppModule[] = [
     description: 'قرعه‌کشی حذفی و لیگ، امتیازدهی قرآنی/هنری و تولید پوستر گرافیکی',
     icon: Trophy,
     group: 'management',
-    showInMobileNav: true,
     component: TournamentsModule,
   },
   {
     id: 'students',
     title: 'دانش‌آموزان و تشکل‌ها',
     shortTitle: 'دانش‌آموزان',
-    description: 'مدیریت کلاس‌ها، شورای دانش‌آموزی، استعدادها و پرونده مشارکت',
+    description: 'مدیریت کلاس‌ها، ۸ تشکل دانش‌آموزی، استعدادها و پرونده مشارکت',
     icon: Users,
     group: 'management',
     component: StudentsModule,
@@ -88,16 +105,16 @@ export const APP_MODULES: AppModule[] = [
     id: 'awards',
     title: 'تقدیرنامه و بانک ایده‌ها',
     shortTitle: 'تقدیرنامه',
-    description: 'استودیو صدور لوح تقدیر باکیفیت چاپ و قالب‌های آماده اجرای برنامه',
+    description: 'استودیو لوح تقدیر A4 و ۱۲ ایده اجرایی برتر + ترکیب ۱۰گانه دبستان رازی',
     icon: Award,
     group: 'tools',
     component: AwardsAndTemplatesModule,
   },
   {
     id: 'finance',
-    title: 'بودجه، آرشیو و گزارش',
+    title: 'بودجه، آرشیو و گزارش ساحت‌ها',
     shortTitle: 'گزارش و مالی',
-    description: 'مدیریت هزینه‌های پرورشی، آرشیو آفلاین تصاویر و کارنامه چاپی عملکرد',
+    description: 'بودجه، آرشیو آفلاین تصاویر و کارنامه عملکرد به تفکیک ۶ ساحت',
     icon: Wallet,
     group: 'tools',
     component: FinanceAndArchiveModule,

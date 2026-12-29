@@ -9,13 +9,10 @@ import {
   WifiOff,
   X,
   AlertTriangle,
-  Sparkles,
-  RefreshCw,
 } from 'lucide-react';
 import type { AppModule, ModuleId } from '../../core/types/module';
 import type { AppSettings } from '../../core/types';
 import { formatJalaliReadable, getTodayJalaliString } from '../../core/jalali/jalali';
-import type { ReleaseInfo } from '../../core/hooks/useAppUpdate';
 
 interface LayoutProps {
   modules: AppModule[];
@@ -28,9 +25,6 @@ interface LayoutProps {
   canInstall: boolean;
   onInstallPWA: () => void;
   needsBackupWarning: boolean;
-  currentVersion: string;
-  update: ReleaseInfo | null;
-  onReloadForUpdate: () => void;
   children: React.ReactNode;
 }
 
@@ -51,13 +45,9 @@ export const Layout: React.FC<LayoutProps> = ({
   canInstall,
   onInstallPWA,
   needsBackupWarning,
-  currentVersion,
-  update,
-  onReloadForUpdate,
   children,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [updatesOpen, setUpdatesOpen] = useState(false);
   const activeMod = modules.find((m) => m.id === activeModuleId) ?? modules[0];
   const mobilePrimary = modules.filter((m) => m.showInMobileNav).slice(0, 4);
 
@@ -109,7 +99,7 @@ export const Layout: React.FC<LayoutProps> = ({
         <div className="p-5 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center shadow-md shrink-0">
-              <img src={`${import.meta.env.BASE_URL}icons/icon-192.svg`} alt="پرورشیار" className="w-8 h-8" />
+              <img src="./icons/icon-192.svg" alt="پرورشیار" className="w-8 h-8" />
             </div>
             <div className="min-w-0">
               <h1 className="font-black text-lg text-slate-900 dark:text-white leading-tight">
@@ -187,20 +177,6 @@ export const Layout: React.FC<LayoutProps> = ({
               <span>{formatJalaliReadable(getTodayJalaliString())}</span>
             </div>
 
-            <button
-              onClick={() => setUpdatesOpen(true)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-bold transition-colors ${
-                update
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
-                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-              }`}
-              title="نسخه و تغییرات برنامه"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{update ? 'نسخه جدید' : `نسخه ${currentVersion}`}</span>
-              {update && <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />}
-            </button>
-
             {!isOnline && (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-[11px] font-bold">
                 <WifiOff className="w-3 h-3" />
@@ -252,83 +228,6 @@ export const Layout: React.FC<LayoutProps> = ({
         </main>
       </div>
 
-      {updatesOpen && (
-        <div
-          className="fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 no-print"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="release-dialog-title"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setUpdatesOpen(false);
-          }}
-        >
-          <section className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl">
-            <div className="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3">
-              <div>
-                <div className="inline-flex items-center gap-2 text-brand-700 dark:text-brand-300 text-xs font-bold mb-2">
-                  <Sparkles className="w-4 h-4" />
-                  مرکز به‌روزرسانی پرورشیار
-                </div>
-                <h3 id="release-dialog-title" className="text-xl font-black text-slate-900 dark:text-white">
-                  {update ? update.title || 'نسخه جدید منتشر شد' : 'اطلاعات نسخه برنامه'}
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  نسخه نصب‌شده: {currentVersion}
-                  {update ? ` • نسخه جدید: ${update.version}` : ''}
-                </p>
-              </div>
-              <button onClick={() => setUpdatesOpen(false)} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="بستن">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-5 sm:p-6 space-y-5">
-              {update ? (
-                <>
-                  {update.releaseDate && <p className="text-xs text-slate-500">تاریخ انتشار: {update.releaseDate}</p>}
-                  {!!update.features?.length && (
-                    <div>
-                      <h4 className="font-extrabold text-sm mb-2 text-slate-900 dark:text-white">امکانات جدید</h4>
-                      <ul className="space-y-2">
-                        {update.features.map((feature, index) => (
-                          <li key={index} className="flex gap-2 text-sm text-slate-700 dark:text-slate-300 leading-6">
-                            <span className="text-emerald-600 font-black">✓</span>{feature}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {!!update.fixes?.length && (
-                    <div>
-                      <h4 className="font-extrabold text-sm mb-2 text-slate-900 dark:text-white">بهبودها و رفع اشکال</h4>
-                      <ul className="space-y-2">
-                        {update.fixes.map((fix, index) => (
-                          <li key={index} className="flex gap-2 text-sm text-slate-700 dark:text-slate-300 leading-6">
-                            <span className="text-sky-600 font-black">•</span>{fix}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-3 text-xs leading-6 text-emerald-900 dark:text-emerald-200">
-                    برای دریافت نسخه جدید، دکمه به‌روزرسانی را بزنید. اطلاعات ذخیره‌شده شما در پایگاه داده محلی برنامه پاک نمی‌شود.
-                  </div>
-                  <button onClick={onReloadForUpdate} className="w-full flex items-center justify-center gap-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold py-3 text-sm">
-                    <RefreshCw className="w-4 h-4" />
-                    به‌روزرسانی و بارگذاری نسخه جدید
-                  </button>
-                </>
-              ) : (
-                <div className="text-sm text-slate-600 dark:text-slate-300 leading-7">
-                  <p>نسخه فعلی پرورشیار <strong>{currentVersion}</strong> است.</p>
-                  <p className="mt-2">هنگام اتصال به اینترنت، برنامه به‌صورت خودکار انتشار نسخه‌های جدید را بررسی می‌کند و امکانات و تغییرات هر نسخه را در همین قسمت نمایش می‌دهد.</p>
-                  <p className="mt-2 text-xs text-slate-500">بررسی نسخه‌ها هر پنج دقیقه و هنگام اتصال مجدد اینترنت انجام می‌شود.</p>
-                </div>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
-
       {/* Mobile Slide-Over Navigation Drawer */}
       {drawerOpen && (
         <div
@@ -340,7 +239,7 @@ export const Layout: React.FC<LayoutProps> = ({
           <div className="w-72 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col shadow-2xl">
             <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <img src={`${import.meta.env.BASE_URL}icons/icon-192.svg`} alt="پرورشیار" className="w-8 h-8" />
+                <img src="./icons/icon-192.svg" alt="پرورشیار" className="w-8 h-8" />
                 <div>
                   <div className="font-black text-base">پرورشیار</div>
                   <div className="text-[11px] text-slate-500">{settings?.academicYear}</div>
@@ -358,41 +257,33 @@ export const Layout: React.FC<LayoutProps> = ({
         </div>
       )}
 
-      {/* Mobile Bottom Navigation: every module is directly reachable by horizontal scrolling */}
-      <nav
-        aria-label="ناوبری بخش‌های پرورشیار"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 no-print"
-      >
-        <div className="flex items-stretch gap-1 overflow-x-auto overscroll-x-contain px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {modules.map((mod) => {
-            const Icon = mod.icon;
-            const active = mod.id === activeModuleId;
-            return (
-              <button
-                key={mod.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => onSelectModule(mod.id)}
-                className={`shrink-0 min-w-[68px] flex flex-col items-center justify-center px-2 py-1.5 rounded-xl text-[10px] font-semibold transition-all ${
-                  active
-                    ? 'text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60'
-                    : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                <Icon className="w-5 h-5 mb-0.5" />
-                <span className="whitespace-nowrap">{mod.shortTitle}</span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            className="shrink-0 min-w-[68px] flex flex-col items-center justify-center px-2 py-1.5 rounded-xl text-[10px] font-semibold text-slate-500 dark:text-slate-400"
-          >
-            <Menu className="w-5 h-5 mb-0.5" />
-            <span className="whitespace-nowrap">همه بخش‌ها</span>
-          </button>
-        </div>
+      {/* Mobile Bottom Navigation */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 grid grid-cols-5 gap-1 no-print">
+        {mobilePrimary.map((mod) => {
+          const Icon = mod.icon;
+          const active = mod.id === activeModuleId;
+          return (
+            <button
+              key={mod.id}
+              onClick={() => onSelectModule(mod.id)}
+              className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all ${
+                active
+                  ? 'text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <Icon className="w-5 h-5 mb-0.5" />
+              <span className="truncate max-w-full">{mod.shortTitle}</span>
+            </button>
+          );
+        })}
+        <button
+          onClick={() => setDrawerOpen(true)}
+          className="flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold text-slate-500 dark:text-slate-400"
+        >
+          <Menu className="w-5 h-5 mb-0.5" />
+          <span>سایر بخش‌ها</span>
+        </button>
       </nav>
     </div>
   );

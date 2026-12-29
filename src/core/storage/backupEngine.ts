@@ -2,7 +2,7 @@ import { db, getOrCreateSettings } from '../db/database';
 import { getTodayJalaliString } from '../jalali/jalali';
 import type { BackupPayload } from '../types';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 async function computeChecksum(text: string): Promise<string> {
   if (typeof crypto !== 'undefined' && crypto.subtle) {
@@ -11,7 +11,6 @@ async function computeChecksum(text: string): Promise<string> {
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
   }
-  // Deterministic fallback hash when Web Crypto is unavailable (e.g. non-HTTPS LAN)
   let h = 2166136261;
   for (let i = 0; i < text.length; i += 1) {
     h ^= text.charCodeAt(i);
@@ -24,6 +23,7 @@ export async function createBackupPayload(): Promise<BackupPayload> {
   const [
     settings,
     baseOccasions,
+    occasionPeriods,
     occasionOverrides,
     customOccasions,
     classrooms,
@@ -37,9 +37,17 @@ export async function createBackupPayload(): Promise<BackupPayload> {
     templates,
     budget,
     archiveDocs,
+    ministryPriorities,
+    councilPlan,
+    morningSchedule,
+    leaguePoints,
+    studentRoles,
+    goodDeeds,
+    honorWall,
   ] = await Promise.all([
     db.settings.toArray(),
     db.baseOccasions.toArray(),
+    db.occasionPeriods.toArray(),
     db.occasionOverrides.toArray(),
     db.customOccasions.toArray(),
     db.classrooms.toArray(),
@@ -53,11 +61,19 @@ export async function createBackupPayload(): Promise<BackupPayload> {
     db.templates.toArray(),
     db.budget.toArray(),
     db.archiveDocs.toArray(),
+    db.ministryPriorities.toArray(),
+    db.councilPlan.toArray(),
+    db.morningSchedule.toArray(),
+    db.leaguePoints.toArray(),
+    db.studentRoles.toArray(),
+    db.goodDeeds.toArray(),
+    db.honorWall.toArray(),
   ]);
 
   const data = {
     settings,
     baseOccasions,
+    occasionPeriods,
     occasionOverrides,
     customOccasions,
     classrooms,
@@ -71,6 +87,13 @@ export async function createBackupPayload(): Promise<BackupPayload> {
     templates,
     budget,
     archiveDocs,
+    ministryPriorities,
+    councilPlan,
+    morningSchedule,
+    leaguePoints,
+    studentRoles,
+    goodDeeds,
+    honorWall,
   };
 
   const counts: Record<string, number> = {
@@ -84,6 +107,8 @@ export async function createBackupPayload(): Promise<BackupPayload> {
     budget: budget.length,
     archiveDocs: archiveDocs.length,
     customOccasions: customOccasions.length,
+    leaguePoints: leaguePoints.length,
+    goodDeeds: goodDeeds.length,
   };
 
   const serializedData = JSON.stringify(data);
@@ -175,6 +200,7 @@ export async function restoreFromBackupPayload(
     [
       db.settings,
       db.baseOccasions,
+      db.occasionPeriods,
       db.occasionOverrides,
       db.customOccasions,
       db.classrooms,
@@ -188,11 +214,19 @@ export async function restoreFromBackupPayload(
       db.templates,
       db.budget,
       db.archiveDocs,
+      db.ministryPriorities,
+      db.councilPlan,
+      db.morningSchedule,
+      db.leaguePoints,
+      db.studentRoles,
+      db.goodDeeds,
+      db.honorWall,
     ],
     async () => {
       await Promise.all([
         db.settings.clear(),
         db.baseOccasions.clear(),
+        db.occasionPeriods.clear(),
         db.occasionOverrides.clear(),
         db.customOccasions.clear(),
         db.classrooms.clear(),
@@ -206,10 +240,18 @@ export async function restoreFromBackupPayload(
         db.templates.clear(),
         db.budget.clear(),
         db.archiveDocs.clear(),
+        db.ministryPriorities.clear(),
+        db.councilPlan.clear(),
+        db.morningSchedule.clear(),
+        db.leaguePoints.clear(),
+        db.studentRoles.clear(),
+        db.goodDeeds.clear(),
+        db.honorWall.clear(),
       ]);
 
       if (d.settings?.length) await db.settings.bulkPut(d.settings);
       if (d.baseOccasions?.length) await db.baseOccasions.bulkPut(d.baseOccasions);
+      if (d.occasionPeriods?.length) await db.occasionPeriods.bulkPut(d.occasionPeriods);
       if (d.occasionOverrides?.length) await db.occasionOverrides.bulkPut(d.occasionOverrides);
       if (d.customOccasions?.length) await db.customOccasions.bulkPut(d.customOccasions);
       if (d.classrooms?.length) await db.classrooms.bulkPut(d.classrooms);
@@ -223,6 +265,13 @@ export async function restoreFromBackupPayload(
       if (d.templates?.length) await db.templates.bulkPut(d.templates);
       if (d.budget?.length) await db.budget.bulkPut(d.budget);
       if (d.archiveDocs?.length) await db.archiveDocs.bulkPut(d.archiveDocs);
+      if (d.ministryPriorities?.length) await db.ministryPriorities.bulkPut(d.ministryPriorities);
+      if (d.councilPlan?.length) await db.councilPlan.bulkPut(d.councilPlan);
+      if (d.morningSchedule?.length) await db.morningSchedule.bulkPut(d.morningSchedule);
+      if (d.leaguePoints?.length) await db.leaguePoints.bulkPut(d.leaguePoints);
+      if (d.studentRoles?.length) await db.studentRoles.bulkPut(d.studentRoles);
+      if (d.goodDeeds?.length) await db.goodDeeds.bulkPut(d.goodDeeds);
+      if (d.honorWall?.length) await db.honorWall.bulkPut(d.honorWall);
     }
   );
 }

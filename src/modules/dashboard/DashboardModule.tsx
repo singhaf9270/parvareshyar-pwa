@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Award,
+  ClipboardCheck,
+  Star,
   Calendar,
   CheckCircle2,
   CheckSquare,
@@ -337,6 +339,30 @@ export const DashboardModule: React.FC<ModuleProps> = ({ onNavigate }) => {
 
           {/* Quick Shortcuts */}
           <div className="grid grid-cols-2 gap-3">
+            <button
+              onClick={() => onNavigate({ moduleId: 'engagement' })}
+              className="glass-card p-4 text-right hover:border-amber-400 transition-all flex items-center gap-3"
+            >
+              <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600">
+                <Star className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold text-sm">لیگ پرورشی کلاس‌ها</div>
+                <div className="text-[11px] text-slate-500">امتیازدهی و صندوق کار خوب</div>
+              </div>
+            </button>
+            <button
+              onClick={() => onNavigate({ moduleId: 'strategic' })}
+              className="glass-card p-4 text-right hover:border-brand-400 transition-all flex items-center gap-3"
+            >
+              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600">
+                <ClipboardCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold text-sm">اولویت‌ها و صبحگاه</div>
+                <div className="text-[11px] text-slate-500">شاخص‌ها، شورا و ۱۶۹ فعالیت</div>
+              </div>
+            </button>
             <button
               onClick={() => onNavigate({ moduleId: 'tournaments', action: 'new' })}
               className="glass-card p-4 text-right hover:border-amber-400 transition-all flex items-center gap-3"

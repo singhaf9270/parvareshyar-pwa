@@ -8,6 +8,7 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  Layers,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -17,10 +18,13 @@ import {
 import { db } from '../../core/db/database';
 import {
   exportOccasionsBankJson,
+  getActivePeriodsForDay,
+  getPeriodsForMonth,
   importExternalOccasionsBank,
   mergeOccasions,
   syncOccasionsBankFromPublic,
 } from '../../core/storage/occasionsManager';
+import { EDUCATIONAL_DOMAINS } from '../../core/data/parvareshCatalog';
 import {
   JALALI_MONTHS,
   WEEKDAYS_FULL,
@@ -38,11 +42,11 @@ import type { MergedOccasion, OccasionCategory } from '../../core/types';
 import type { ModuleProps } from '../../core/types/module';
 
 const CATEGORY_META: Record<OccasionCategory, { label: string; color: string }> = {
-  national: { label: 'ملی', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300' },
-  religious: { label: 'مذهبی', color: 'bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300' },
-  cultural: { label: 'فرهنگی', color: 'bg-violet-100 text-violet-800 dark:bg-violet-950/70 dark:text-violet-300' },
-  educational: { label: 'علمی و آموزشی', color: 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300' },
-  school: { label: 'مدرسه و پرورشی', color: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300' },
+  national: { label: 'ملی / انقلاب', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300' },
+  religious: { label: 'مذهبی / قرآنی', color: 'bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300' },
+  cultural: { label: 'فرهنگی / هنری', color: 'bg-violet-100 text-violet-800 dark:bg-violet-950/70 dark:text-violet-300' },
+  educational: { label: 'علمی / سلامت', color: 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300' },
+  school: { label: 'مدرسه / پرورشی', color: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300' },
   custom: { label: 'اختصاصی مدرسه', color: 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300' },
 };
 
@@ -53,6 +57,7 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
   const [viewMonth, setViewMonth] = useState(today.jm);
   const [selectedIso, setSelectedIso] = useState(getTodayJalaliString());
   const [showDisabled, setShowDisabled] = useState(false);
+  const [domainFilter, setDomainFilter] = useState<string>('all');
 
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [bankModalOpen, setBankModalOpen] = useState(false);
@@ -62,6 +67,7 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
   const [formMonth, setFormMonth] = useState(viewMonth);
   const [formDay, setFormDay] = useState(1);
   const [formCategory, setFormCategory] = useState<OccasionCategory>('custom');
+  const [formDomain, setFormDomain] = useState<string>(EDUCATIONAL_DOMAINS[1]);
   const [formRecurring, setFormRecurring] = useState(true);
   const [formDescription, setFormDescription] = useState('');
   const [formNotes, setFormNotes] = useState('');
@@ -70,6 +76,7 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
 
   const settings = useLiveQuery(() => db.settings.get('default'));
   const baseOccasions = useLiveQuery(() => db.baseOccasions.toArray()) ?? [];
+  const occasionPeriods = useLiveQuery(() => db.occasionPeriods.toArray()) ?? [];
   const overrides = useLiveQuery(() => db.occasionOverrides.toArray()) ?? [];
   const customOccasions = useLiveQuery(() => db.customOccasions.toArray()) ?? [];
   const activities = useLiveQuery(() => db.activities.toArray()) ?? [];
@@ -81,17 +88,32 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
 
   const cells = useMemo(() => getJalaliMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
 
+  const monthPeriods = useMemo(() => {
+    const list = getPeriodsForMonth(occasionPeriods, viewMonth);
+    if (domainFilter === 'all') return list;
+    return list.filter(
+      (p) => p.primaryDomain === domainFilter || p.relatedDomains.includes(domainFilter)
+    );
+  }, [occasionPeriods, viewMonth, domainFilter]);
+
   const occasionsByMonthDay = useMemo(() => {
     const map = new Map<string, MergedOccasion[]>();
     for (const occ of mergedOccasions) {
       if (occ.disabled && !showDisabled) continue;
+      if (
+        domainFilter !== 'all' &&
+        occ.primaryDomain !== domainFilter &&
+        !occ.relatedDomains.includes(domainFilter)
+      ) {
+        continue;
+      }
       const key = `${occ.month}-${occ.day}`;
       const list = map.get(key) ?? [];
       list.push(occ);
       map.set(key, list);
     }
     return map;
-  }, [mergedOccasions, showDisabled]);
+  }, [mergedOccasions, showDisabled, domainFilter]);
 
   const activitiesByIso = useMemo(() => {
     const map = new Map<string, typeof activities>();
@@ -110,6 +132,11 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
     iso: selectedIso,
   };
   const selectedOccasions = occasionsByMonthDay.get(`${selectedCell.jm}-${selectedCell.jd}`) ?? [];
+  const selectedDayPeriods = getActivePeriodsForDay(
+    occasionPeriods,
+    selectedCell.jm,
+    selectedCell.jd
+  );
   const selectedActivities = activitiesByIso.get(selectedIso) ?? [];
 
   const prevMonth = () => {
@@ -143,6 +170,7 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
     setFormMonth(selectedCell.jm);
     setFormDay(selectedCell.jd);
     setFormCategory('custom');
+    setFormDomain(EDUCATIONAL_DOMAINS[1]);
     setFormRecurring(true);
     setFormDescription('');
     setFormNotes('');
@@ -155,6 +183,7 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
     setFormMonth(occ.month);
     setFormDay(occ.day);
     setFormCategory(occ.category);
+    setFormDomain(occ.primaryDomain || EDUCATIONAL_DOMAINS[1]);
     setFormRecurring(!occ.year);
     setFormDescription(occ.description);
     setFormNotes(occ.notes);
@@ -184,6 +213,7 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
         day: formDay,
         year: formRecurring ? undefined : viewYear,
         category: formCategory,
+        primaryDomain: formDomain,
         description: formDescription.trim(),
         notes: formNotes.trim(),
       });
@@ -196,6 +226,7 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
         day: formDay,
         year: formRecurring ? undefined : viewYear,
         category: formCategory,
+        primaryDomain: formDomain,
         description: formDescription.trim(),
         notes: formNotes.trim(),
         createdAt: new Date().toISOString(),
@@ -254,7 +285,9 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
 
   const handleResyncDefaultBank = async () => {
     const res = await syncOccasionsBankFromPublic();
-    showToast(`بانک پایه (${toPersianDigits(res.count)} مناسبت) همگام‌سازی شد و تغییرات شما حفظ گردید.`);
+    showToast(
+      `بانک پایه (${toPersianDigits(res.count)} مناسبت و ${toPersianDigits(res.periodsCount)} بازه مناسبتی) همگام‌سازی شد و تغییرات شما حفظ گردید.`
+    );
   };
 
   return (
@@ -277,23 +310,75 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={domainFilter}
+            onChange={(e) => setDomainFilter(e.target.value)}
+            className="input-field !w-auto !py-2 text-xs"
+            title="فیلتر بر اساس ساحت‌های شش‌گانه"
+          >
+            <option value="all">همه ساحت‌های تربیتی</option>
+            {EDUCATIONAL_DOMAINS.map((d) => (
+              <option key={d} value={d}>
+                ساحت {d}
+              </option>
+            ))}
+          </select>
+
           <button
             onClick={() => setShowDisabled((s) => !s)}
             className="btn-secondary text-xs"
           >
             {showDisabled ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-            {showDisabled ? 'نمایش غیرفعال‌ها: روشن' : 'مناسبت‌های غیرفعال'}
+            {showDisabled ? 'غیرفعال‌ها: روشن' : 'غیرفعال‌ها'}
           </button>
           <button onClick={() => setBankModalOpen(true)} className="btn-secondary text-xs">
             <RefreshCw className="w-4 h-4" />
-            مدیریت بانک مناسبت‌ها
+            بانک مناسبت‌ها
           </button>
           <button onClick={openAddCustom} className="btn-primary text-xs">
             <Plus className="w-4 h-4" />
-            مناسبت جدید مدرسه
+            مناسبت جدید
           </button>
         </div>
       </div>
+
+      {/* Multi-day Occasion Periods Banner for this Month */}
+      {monthPeriods.length > 0 && (
+        <div className="glass-card p-3.5 bg-gradient-to-l from-brand-50/70 to-amber-50/50 dark:from-brand-950/30 dark:to-amber-950/20 border-brand-200/70 dark:border-brand-800/60">
+          <div className="flex items-center gap-2 text-xs font-extrabold text-brand-800 dark:text-brand-300 mb-2">
+            <Layers className="w-4 h-4" />
+            <span>بازه‌های مناسبتی و هفته‌های ویژه {JALALI_MONTHS[viewMonth - 1]}:</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {monthPeriods.map((prd) => (
+              <button
+                key={prd.id}
+                onClick={() =>
+                  onNavigate({
+                    moduleId: 'activities',
+                    action: 'new',
+                    prefill: {
+                      title: `اجرای برنامه‌های ${prd.title}`,
+                      date: formatJalaliISO({ jy: viewYear, jm: prd.startMonth, jd: prd.startDay }),
+                      category: 'celebration',
+                      primaryDomain: prd.primaryDomain,
+                      description: `بازه: ${prd.rangeLabel} | محور: ${prd.axis}`,
+                    },
+                  })
+                }
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-brand-200 dark:border-brand-800 text-xs hover:border-brand-500 transition-all shadow-sm"
+                title="کلیک برای ثبت برنامه در این بازه"
+              >
+                <span className="font-black text-brand-700 dark:text-brand-400">{prd.title}</span>
+                <span className="text-[11px] text-slate-500">({prd.rangeLabel})</span>
+                <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                  {prd.primaryDomain}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Main Grid + Day Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -313,7 +398,8 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
               const dayOccs = occasionsByMonthDay.get(`${cell.jm}-${cell.jd}`) ?? [];
               const dayActs = activitiesByIso.get(cell.iso) ?? [];
               const isSelected = cell.iso === selectedIso;
-              const hasHoliday = cell.weekday === 6 || dayOccs.some((o) => o.isHoliday && !o.disabled);
+              const hasHoliday =
+                cell.weekday === 6 || dayOccs.some((o) => o.isHoliday && !o.disabled);
 
               return (
                 <button
@@ -325,7 +411,7 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
                       setViewMonth(cell.jm);
                     }
                   }}
-                  className={`min-h-[72px] sm:min-h-[92px] p-1.5 sm:p-2 rounded-2xl border text-right flex flex-col justify-between transition-all ${
+                  className={`min-h-[76px] sm:min-h-[96px] p-1.5 sm:p-2 rounded-2xl border text-right flex flex-col justify-between transition-all ${
                     isSelected
                       ? 'border-brand-600 bg-brand-50/70 dark:bg-brand-950/50 ring-2 ring-brand-500/30'
                       : cell.isToday
@@ -363,6 +449,11 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
                         {o.title}
                       </div>
                     ))}
+                    {dayOccs.length > 2 && (
+                      <div className="text-[9px] text-slate-400 font-bold">
+                        +{toPersianDigits(dayOccs.length - 2)} مورد دیگر
+                      </div>
+                    )}
                     {dayActs.length > 0 && (
                       <div className="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200 font-bold truncate">
                         {toPersianDigits(dayActs.length)} فعالیت
@@ -400,6 +491,24 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
               </button>
             </div>
 
+            {selectedDayPeriods.length > 0 && (
+              <div className="mb-3 space-y-1.5">
+                {selectedDayPeriods.map((prd) => (
+                  <div
+                    key={prd.id}
+                    className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-xs"
+                  >
+                    <div className="font-bold text-amber-900 dark:text-amber-200">
+                      بازه فعال: {prd.title} ({prd.rangeLabel})
+                    </div>
+                    <div className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
+                      ساحت اصلی: {prd.primaryDomain}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Occasions on this day */}
             <div className="space-y-3">
               <div className="text-xs font-bold text-slate-500">مناسبت‌های این تاریخ</div>
@@ -419,11 +528,18 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold mb-1.5 ${CATEGORY_META[occ.category].color}`}
-                        >
-                          {CATEGORY_META[occ.category].label}
-                        </span>
+                        <div className="flex flex-wrap gap-1 mb-1.5">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold ${CATEGORY_META[occ.category].color}`}
+                          >
+                            {occ.axis || CATEGORY_META[occ.category].label}
+                          </span>
+                          {occ.primaryDomain && (
+                            <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
+                              ساحت {occ.primaryDomain}
+                            </span>
+                          )}
+                        </div>
                         <h4 className="font-bold text-sm text-slate-900 dark:text-white">
                           {occ.title}
                         </h4>
@@ -467,10 +583,10 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
                       </div>
                     </div>
 
-                    {occ.description && (
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
-                        {occ.description}
-                      </p>
+                    {occ.relatedDomains.length > 0 && (
+                      <div className="text-[11px] text-slate-500 mt-1.5">
+                        ساحت‌های مرتبط: {occ.relatedDomains.join('، ')}
+                      </div>
                     )}
 
                     {occ.notes && (
@@ -479,35 +595,26 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
                       </div>
                     )}
 
-                    {occ.suggestedActivities.length > 0 && (
-                      <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-700">
-                        <div className="text-[11px] font-bold text-slate-500 mb-1.5">
-                          پیشنهاد اجرای برنامه (کلیک برای ثبت سریع):
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {occ.suggestedActivities.map((sug) => (
-                            <button
-                              key={sug}
-                              onClick={() =>
-                                onNavigate({
-                                  moduleId: 'activities',
-                                  action: 'new',
-                                  prefill: {
-                                    title: sug,
-                                    date: selectedIso,
-                                    occasionId: occ.id,
-                                    category: 'celebration',
-                                  },
-                                })
-                              }
-                              className="text-[11px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 hover:bg-brand-50 transition-colors"
-                            >
-                              + {sug}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                    <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-700">
+                      <button
+                        onClick={() =>
+                          onNavigate({
+                            moduleId: 'activities',
+                            action: 'new',
+                            prefill: {
+                              title: `برنامه ویژه ${occ.title}`,
+                              date: selectedIso,
+                              occasionId: occ.id,
+                              category: 'celebration',
+                              primaryDomain: occ.primaryDomain || undefined,
+                            },
+                          })
+                        }
+                        className="text-[11px] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 hover:bg-brand-50 font-bold transition-colors"
+                      >
+                        + برنامه‌ریزی فعالیت برای این مناسبت
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
@@ -531,7 +638,8 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
                           {act.title}
                         </div>
                         <div className="text-[11px] text-slate-500 mt-1">
-                          مسئول: {act.responsible || 'معاونت پرورشی'} • وضعیت:{' '}
+                          {act.primaryDomain ? `ساحت ${act.primaryDomain} • ` : ''}
+                          وضعیت:{' '}
                           {act.status === 'done'
                             ? 'انجام شده'
                             : act.status === 'in_progress'
@@ -606,7 +714,7 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
           </div>
 
           {(!editingOccasion || editingOccasion.source === 'custom') && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="label-text">دسته‌بندی</label>
                 <select
@@ -621,7 +729,21 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
                   ))}
                 </select>
               </div>
-              <div className="flex items-end pb-2">
+              <div>
+                <label className="label-text">ساحت اصلی تربیتی</label>
+                <select
+                  value={formDomain}
+                  onChange={(e) => setFormDomain(e.target.value)}
+                  className="input-field"
+                >
+                  {EDUCATIONAL_DOMAINS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
                 <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
                   <input
                     type="checkbox"
@@ -671,35 +793,41 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
       <Modal
         open={bankModalOpen}
         onClose={() => setBankModalOpen(false)}
-        title="مدیریت مستقل بانک مناسبت‌ها"
+        title="مدیریت مستقل بانک مناسبت‌ها و بازه‌های ۱۴۰۵-۱۴۰۶"
         subtitle="بانک مناسبت‌ها جدا از کدهای برنامه ذخیره شده و بدون از دست رفتن اطلاعات شما قابل به‌روزرسانی است."
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-3 text-center">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
               <div className="text-lg font-black text-brand-700 dark:text-brand-400">
                 {toPersianDigits(baseOccasions.length)}
               </div>
-              <div className="text-[11px] text-slate-500">مناسبت بانک پایه</div>
+              <div className="text-[11px] text-slate-500">مناسبت روزانه</div>
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
+              <div className="text-lg font-black text-indigo-600">
+                {toPersianDigits(occasionPeriods.length)}
+              </div>
+              <div className="text-[11px] text-slate-500">بازه / هفته ویژه</div>
             </div>
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
               <div className="text-lg font-black text-amber-600">
                 {toPersianDigits(overrides.length)}
               </div>
-              <div className="text-[11px] text-slate-500">ویرایش شخصی محفوظ</div>
+              <div className="text-[11px] text-slate-500">ویرایش شخصی</div>
             </div>
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
               <div className="text-lg font-black text-rose-600">
                 {toPersianDigits(customOccasions.length)}
               </div>
-              <div className="text-[11px] text-slate-500">مناسبت اختصاصی مدرسه</div>
+              <div className="text-[11px] text-slate-500">مناسبت مدرسه</div>
             </div>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-brand-50/70 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800 text-xs text-brand-900 dark:text-brand-200 leading-relaxed">
-            نسخه فعلی بانک: <strong>{settings?.occasionsBankVersion || '1405.1.0'}</strong>
+            نسخه فعلی بانک: <strong>{settings?.occasionsBankVersion || '1405-1406.2.0'}</strong>
             <br />
-            برای به‌روزرسانی سالانه مناسبت‌های قمری/ملی، کافی است فایل JSON جدید را بارگذاری کنید. تمام یادداشت‌ها، ویرایش‌ها، مناسبت‌های غیرفعال‌شده و مناسبت‌های اختصاصی مدرسه شما به‌طور کامل حفظ می‌شوند.
+            شامل تقویم کامل سال تحصیلی ۱۴۰۵-۱۴۰۶ (مناسبت‌های شمسی و قمری + ساحت‌های شش‌گانه + ۱۷ بازه مناسبتی). هنگام به‌روزرسانی با فایل JSON جدید، تمام یادداشت‌ها و مناسبت‌های اختصاصی شما حفظ می‌شوند.
           </div>
 
           <input
@@ -711,10 +839,7 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="btn-primary text-xs"
-            >
+            <button onClick={() => fileInputRef.current?.click()} className="btn-primary text-xs">
               <Upload className="w-4 h-4" />
               ورود فایل JSON جدید
             </button>
@@ -724,7 +849,7 @@ export const CalendarModule: React.FC<ModuleProps> = ({ onNavigate }) => {
             </button>
             <button onClick={handleResyncDefaultBank} className="btn-secondary text-xs">
               <CalendarIcon className="w-4 h-4" />
-              همگام‌سازی پیش‌فرض
+              به‌روزرسانی پیش‌فرض
             </button>
           </div>
         </div>

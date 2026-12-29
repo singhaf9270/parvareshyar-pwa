@@ -5,6 +5,8 @@ export type ModuleId =
   | 'dashboard'
   | 'calendar'
   | 'activities'
+  | 'strategic'
+  | 'engagement'
   | 'tournaments'
   | 'students'
   | 'camps'

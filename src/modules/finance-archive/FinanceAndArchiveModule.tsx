@@ -12,6 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { db } from '../../core/db/database';
+import { EDUCATIONAL_DOMAINS } from '../../core/data/parvareshCatalog';
 import {
   formatCurrencyToman,
   formatJalaliReadable,
@@ -82,6 +83,7 @@ export const FinanceAndArchiveModule: React.FC<ModuleProps> = () => {
   const camps = useLiveQuery(() => db.camps.toArray()) ?? [];
   const prayers = useLiveQuery(() => db.prayerRecords.toArray()) ?? [];
   const awards = useLiveQuery(() => db.awards.toArray()) ?? [];
+  const priorities = useLiveQuery(() => db.ministryPriorities.toArray()) ?? [];
 
   const [tab, setTab] = useState<'budget' | 'archive' | 'report'>('budget');
   const [txModalOpen, setTxModalOpen] = useState(false);
@@ -151,6 +153,16 @@ export const FinanceAndArchiveModule: React.FC<ModuleProps> = () => {
     e.target.value = '';
   };
 
+  const domainStats = useMemo(() => {
+    return EDUCATIONAL_DOMAINS.map((domain) => ({
+      domain,
+      count: activities.filter((a) => a.primaryDomain === domain).length,
+      done: activities.filter((a) => a.primaryDomain === domain && a.status === 'done').length,
+    }));
+  }, [activities]);
+
+  const prioCompleted = priorities.filter((p) => p.status === 'completed').length;
+
   const printComprehensiveReport = () => {
     const doneActs = activities.filter((a) => a.status === 'done').length;
     const avgPrayer =
@@ -188,6 +200,12 @@ export const FinanceAndArchiveModule: React.FC<ModuleProps> = () => {
             <tr><th>مستندات و تصاویر آرشیوشده</th><td>${toPersianDigits(docs.length)} فایل</td></tr>
           </tbody>
         </table>
+        <h3>تفکیک فعالیت‌ها بر اساس ۶ ساحت سند تحول بنیادین</h3>
+        <table>
+          <thead><tr><th>ساحت تربیتی</th><th>تعداد برنامه‌ریزی‌شده</th><th>اجرا شده</th></tr></thead>
+          <tbody>${domainStats.map((d) => `<tr><td>${d.domain}</td><td>${toPersianDigits(d.count)}</td><td>${toPersianDigits(d.done)}</td></tr>`).join('')}</tbody>
+        </table>
+        <p><strong>تحقق شاخص‌های اولویت پرورشی:</strong> ${toPersianDigits(prioCompleted)} از ${toPersianDigits(priorities.length)} شاخص (${toPersianDigits(priorities.length ? Math.round((prioCompleted / priorities.length) * 100) : 0)}٪)</p>
         <h3>فهرست اهم فعالیت‌های ثبت‌شده</h3>
         <table>
           <thead><tr><th>ردیف</th><th>عنوان فعالیت</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
@@ -473,16 +491,33 @@ export const FinanceAndArchiveModule: React.FC<ModuleProps> = () => {
                     )
                   : 0;
               return (
-                <div>
-                  <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span>درصد اجرای فعالیت‌های پرورشی</span>
-                    <span>{toPersianDigits(rate)}٪</span>
+                <div className="space-y-4">
+                  <div>
+                    <div className="flex justify-between text-xs font-bold mb-1.5">
+                      <span>درصد اجرای فعالیت‌های پرورشی</span>
+                      <span>{toPersianDigits(rate)}٪</span>
+                    </div>
+                    <div className="h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-l from-brand-600 to-emerald-500 rounded-full transition-all"
+                        style={{ width: `${rate}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-l from-brand-600 to-emerald-500 rounded-full transition-all"
-                      style={{ width: `${rate}%` }}
-                    />
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="text-xs font-bold text-slate-500 mb-3">
+                      توزیع فعالیت‌ها در ۶ ساحت سند تحول بنیادین (تحقق شاخص‌های وزارتی: {toPersianDigits(prioCompleted)}/{toPersianDigits(priorities.length)})
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {domainStats.map((d) => (
+                        <div key={d.domain} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+                          <span className="font-semibold truncate">{d.domain}</span>
+                          <span className="font-black text-brand-700 dark:text-brand-400 shrink-0 mr-2">
+                            {toPersianDigits(d.count)} مورد
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               );

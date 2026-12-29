@@ -542,3 +542,26 @@ export async function shareOrDownloadImage(blob: Blob, fileName: string, title: 
   downloadBlob(blob, fileName);
   return 'downloaded';
 }
+export async function exportLeagueStandingsPosterPNG(options: {
+  title: string;
+  subtitle: string;
+  schoolName: string;
+  dateStr: string;
+  rows: { rank: number; name: string; sub?: string; primaryStat: string; secondaryStat?: string }[];
+}): Promise<Blob> {
+  const pseudoTournament: Tournament = {
+    id: 'league-poster',
+    title: options.title,
+    category: 'cultural',
+    format: 'scoring',
+    status: 'active',
+    startDate: options.dateStr,
+    isTeamBased: true,
+    participants: [],
+    matches: [],
+    scores: [],
+    createdAt: '',
+    updatedAt: '',
+  };
+  return exportStandingsPosterPNG(pseudoTournament, options.rows, options.subtitle, options.schoolName);
+}

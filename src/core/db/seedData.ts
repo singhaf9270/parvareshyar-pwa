@@ -1,23 +1,35 @@
 import { db } from './database';
-import { getTodayJalaliString } from '../jalali/jalali';
+import { getTodayJalali, getTodayJalaliString, JALALI_MONTHS } from '../jalali/jalali';
+import {
+  CREATIVE_IDEA_TEMPLATES,
+  DEFAULT_COUNCIL_PLAN,
+  DEFAULT_MINISTRY_PRIORITIES,
+  DEFAULT_MORNING_SCHEDULE,
+} from '../data/parvareshCatalog';
 import type {
   Activity,
   AwardRecord,
   BudgetTransaction,
   CampTrip,
   Classroom,
+  GoodDeedEntry,
+  HonorWallEntry,
+  LeaguePointRecord,
   PrayerRecord,
   ProgramTemplate,
   Student,
   StudentGroup,
+  StudentRoleAssignment,
   Tournament,
 } from '../types';
 
 export const BUILTIN_TEMPLATES: ProgramTemplate[] = [
+  ...CREATIVE_IDEA_TEMPLATES,
   {
     id: 'tpl-opening',
     title: 'جشن بازگشایی مدارس و زنگ مهر',
     category: 'celebration',
+    primaryDomain: 'اجتماعی و سیاسی',
     description: 'قالب استاندارد اجرای مراسم اول مهر با استقبال از دانش‌آموزان جدیدالورود',
     estimatedDuration: '۹۰ دقیقه',
     tags: ['مهر', 'بازگشایی', 'مراسم'],
@@ -30,37 +42,10 @@ export const BUILTIN_TEMPLATES: ProgramTemplate[] = [
     ],
   },
   {
-    id: 'tpl-book-week',
-    title: 'جشنواره هفته کتاب و مبادله کتاب',
-    category: 'exhibition',
-    description: 'ترویج فرهنگ مطالعه با ایستگاه امانت و مبادله کتاب بین دانش‌آموزان',
-    estimatedDuration: 'یک هفته',
-    tags: ['کتاب', 'آبان', 'نمایشگاه'],
-    steps: [
-      'اطلاع‌رسانی و جمع‌آوری کتاب‌های اهدایی یا امانی دانش‌آموزان',
-      'چیدمان میز نمایشگاه با همکاری اعضای شورای دانش‌آموزی',
-      'برگزاری مسابقه خلاصه‌نویسی و معرفی کتاب ۲ دقیقه‌ای در صبحگاه',
-      'تقدیر از کتاب‌خوان‌ترین کلاس و دانش‌آموزان برتر',
-    ],
-  },
-  {
-    id: 'tpl-olympiad',
-    title: 'المپیاد ورزشی درون‌مدرسه‌ای',
-    category: 'competition',
-    description: 'برگزاری منسجم مسابقات فوتسال، تنیس روی میز، طناب‌کشی و شطرنج',
-    estimatedDuration: '۳ هفته',
-    tags: ['ورزش', 'مسابقه', 'تورنمنت'],
-    steps: [
-      'اعلام رشته‌های ورزشی و ثبت‌نام تیم‌های کلاسی',
-      'قرعه‌کشی شفاف و انتشار پوستر جدول مسابقات',
-      'زمان‌بندی بازی‌ها در زنگ تفریح و ساعات ورزش',
-      'ثبت نتایج روزانه و اهدای مدال و لوح تقدیر در صبحگاه',
-    ],
-  },
-  {
     id: 'tpl-quran-mahfel',
     title: 'محفل انس با قرآن و مرحله آموزشگاهی مسابقات',
     category: 'quran',
+    primaryDomain: 'اعتقادی، عبادی و اخلاقی',
     description: 'برگزاری مسابقات قرائت، حفظ، اذان و احکام ویژه دانش‌آموزان',
     estimatedDuration: '۲ روز',
     tags: ['قرآن', 'نماز', 'مذهبی'],
@@ -75,20 +60,22 @@ export const BUILTIN_TEMPLATES: ProgramTemplate[] = [
     id: 'tpl-council-election',
     title: 'انتخابات شورای دانش‌آموزی',
     category: 'meeting',
+    primaryDomain: 'اجتماعی و سیاسی',
     description: 'فرآیند کامل ثبت‌نام کاندیداها، تبلیغات سالم، رأی‌گیری و تشکیل کمیته‌ها',
     estimatedDuration: '۱۰ روز',
-    tags: ['شورا', 'آبان', 'مشارکت'],
+    tags: ['شورا', 'مهر و آبان', 'مشارکت'],
     steps: [
-      'تشکیل ستاد اجرایی و ثبت‌نام نامزدهای انتخاباتی',
-      'بررسی صلاحیت و تعیین بازه ۴ روزه تبلیغات و معرفی برنامه‌ها',
+      'معرفی اهداف و وظایف شورای دانش‌آموزی به کلاس‌ها',
+      'تشکیل ستاد اجرایی، ثبت‌نام نامزدها و تعیین بازه تبلیغات سالم',
       'آماده‌سازی صندوق رأی، تعرفه‌ها و محل اخذ رأی',
-      'شمارش آرا با حضور ناظران، اعلام نتایج و صدور احکام اعضا',
+      'شمارش آرا، اعلام نتایج، صدور احکام و تشکیل اولین جلسه شورا',
     ],
   },
   {
     id: 'tpl-field-trip',
     title: 'اردوی علمی و تفریحی یک‌روزه',
     category: 'camp',
+    primaryDomain: 'علمی و فناورانه',
     description: 'چک‌لیست استاندارد ایمنی، رضایت‌نامه و اجرای اردوی برون‌مدرسه‌ای',
     estimatedDuration: '۱ روز',
     tags: ['اردو', 'ایمنی', 'بازدید'],
@@ -102,55 +89,80 @@ export const BUILTIN_TEMPLATES: ProgramTemplate[] = [
 ];
 
 export async function ensureBuiltinTemplates(): Promise<void> {
-  const count = await db.templates.count();
-  if (count === 0) {
-    await db.templates.bulkPut(BUILTIN_TEMPLATES);
+  const existing = await db.templates.toArray();
+  const existingIds = new Set(existing.map((t) => t.id));
+  const missing = BUILTIN_TEMPLATES.filter((t) => !existingIds.has(t.id));
+  if (missing.length > 0) {
+    await db.templates.bulkPut(missing);
+  }
+}
+
+export async function ensureStrategicDefaults(): Promise<void> {
+  const [prioCount, councilCount, morningCount] = await Promise.all([
+    db.ministryPriorities.count(),
+    db.councilPlan.count(),
+    db.morningSchedule.count(),
+  ]);
+
+  if (prioCount === 0) {
+    await db.ministryPriorities.bulkPut(DEFAULT_MINISTRY_PRIORITIES);
+  }
+  if (councilCount === 0) {
+    await db.councilPlan.bulkPut(DEFAULT_COUNCIL_PLAN);
+  }
+  if (morningCount === 0) {
+    await db.morningSchedule.bulkPut(DEFAULT_MORNING_SCHEDULE);
   }
 }
 
 export async function loadDemoData(): Promise<void> {
   const today = getTodayJalaliString();
+  const todayObj = getTodayJalali();
+  const monthKey = `${todayObj.jy}/${String(todayObj.jm).padStart(2, '0')}`;
+  const monthLabel = `${JALALI_MONTHS[todayObj.jm - 1]} ${todayObj.jy}`;
   const now = new Date().toISOString();
 
   const classes: Classroom[] = [
-    { id: 'cls-701', name: 'هفتم ۱ (بوعلی)', grade: 'پایه هفتم', advisor: 'آقای رضایی', createdAt: now },
-    { id: 'cls-801', name: 'هشتم ۱ (رازى)', grade: 'پایه هشتم', advisor: 'آقای کریمی', createdAt: now },
-    { id: 'cls-901', name: 'نهم ۱ (فردوسی)', grade: 'پایه نهم', advisor: 'آقای محمدی', createdAt: now },
+    { id: 'cls-401', name: 'چهارم ۱ (ابوعلی سینا)', grade: 'پایه چهارم', advisor: 'آقای رضایی', createdAt: now },
+    { id: 'cls-501', name: 'پنجم ۱ (رازی)', grade: 'پایه پنجم', advisor: 'آقای کریمی', createdAt: now },
+    { id: 'cls-601', name: 'ششم ۱ (فردوسی)', grade: 'پایه ششم', advisor: 'آقای محمدی', createdAt: now },
   ];
 
   const groups: StudentGroup[] = [
     { id: 'grp-council', name: 'شورای دانش‌آموزی', type: 'council', description: 'اعضای منتخب شورای دانش‌آموزی مدرسه', createdAt: now },
-    { id: 'grp-quran', name: 'گروه قاریان و مؤذنان', type: 'quran', description: 'اجرای تلاوت صبحگاه و اذان نماز جماعت', createdAt: now },
-    { id: 'grp-media', name: 'کمیته رسانه و عکاسی', type: 'cultural', description: 'عکاسی، تدوین و مستندسازی رویدادها', createdAt: now },
+    { id: 'grp-quran', name: 'یاران نماز و قاریان', type: 'quran', description: 'اجرای تلاوت صبحگاه، اذان و نظم نماز جماعت', createdAt: now },
+    { id: 'grp-pishtazan', name: 'پیشتازان و خبرنگار پانا', type: 'pishtazan', description: 'سازمان دانش‌آموزی، عکاسی و مستندسازی رویدادها', createdAt: now },
   ];
 
   const students: Student[] = [
-    { id: 'stu-1', fullName: 'امیرحسین احمدی', classId: 'cls-901', code: '9011', talents: ['فوتسال', 'اجرا'], groupIds: ['grp-council'], createdAt: now },
-    { id: 'stu-2', fullName: 'محمدمهدی رضوی', classId: 'cls-901', code: '9012', talents: ['قرائت قرآن', 'اذان'], groupIds: ['grp-quran'], createdAt: now },
-    { id: 'stu-3', fullName: 'علیرضا صادقی', classId: 'cls-801', code: '8011', talents: ['تنیس روی میز', 'عکاسی'], groupIds: ['grp-media'], createdAt: now },
-    { id: 'stu-4', fullName: 'پارسا جعفری', classId: 'cls-801', code: '8012', talents: ['شطرنج', 'خوشنویسی'], groupIds: ['grp-council'], createdAt: now },
-    { id: 'stu-5', fullName: 'طاها حسینی', classId: 'cls-701', code: '7011', talents: ['فوتسال', 'سرود'], groupIds: ['grp-quran'], createdAt: now },
-    { id: 'stu-6', fullName: 'یاسین موسوی', classId: 'cls-701', code: '7012', talents: ['نقاشی', 'داستان‌نویسی'], groupIds: ['grp-media'], createdAt: now },
-    { id: 'stu-7', fullName: 'سجاد نوری', classId: 'cls-901', code: '9013', talents: ['تنیس روی میز', 'رباتیک'], groupIds: [], createdAt: now },
-    { id: 'stu-8', fullName: 'مانی شریفی', classId: 'cls-801', code: '8013', talents: ['شطرنج', 'شعرخوانی'], groupIds: ['grp-council'], createdAt: now },
+    { id: 'stu-1', fullName: 'امیرحسین احمدی', classId: 'cls-601', code: '6011', talents: ['فوتسال', 'اجرا'], groupIds: ['grp-council'], createdAt: now },
+    { id: 'stu-2', fullName: 'محمدمهدی رضوی', classId: 'cls-601', code: '6012', talents: ['قرائت قرآن', 'اذان'], groupIds: ['grp-quran'], createdAt: now },
+    { id: 'stu-3', fullName: 'علیرضا صادقی', classId: 'cls-501', code: '5011', talents: ['تنیس روی میز', 'عکاسی'], groupIds: ['grp-pishtazan'], createdAt: now },
+    { id: 'stu-4', fullName: 'پارسا جعفری', classId: 'cls-501', code: '5012', talents: ['شطرنج', 'خوشنویسی'], groupIds: ['grp-council'], createdAt: now },
+    { id: 'stu-5', fullName: 'طاها حسینی', classId: 'cls-401', code: '4011', talents: ['فوتسال', 'سرود'], groupIds: ['grp-quran'], createdAt: now },
+    { id: 'stu-6', fullName: 'یاسین موسوی', classId: 'cls-401', code: '4012', talents: ['نقاشی', 'داستان‌نویسی'], groupIds: ['grp-pishtazan'], createdAt: now },
+    { id: 'stu-7', fullName: 'سجاد نوری', classId: 'cls-601', code: '6013', talents: ['تنیس روی میز', 'رباتیک'], groupIds: [], createdAt: now },
+    { id: 'stu-8', fullName: 'مانی شریفی', classId: 'cls-501', code: '5013', talents: ['شطرنج', 'شعرخوانی'], groupIds: ['grp-council'], createdAt: now },
   ];
 
   const activities: Activity[] = [
     {
       id: 'act-demo-1',
-      title: 'جشنواره کتاب‌خوانی و نمایشگاه کتاب مدرسه',
+      title: 'باشگاه کتاب‌خوانی «۱۰ دقیقه با کتاب» و نمایشگاه کتاب',
       category: 'exhibition',
+      primaryDomain: 'علمی و فناورانه',
+      organization: 'شورای دانش‌آموزی',
+      recurrence: 'weekly',
       date: today,
       time: '09:30',
       status: 'in_progress',
       priority: 'high',
       responsible: 'معاون پرورشی و شورای دانش‌آموزی',
-      occasionId: 'sh-08-24',
-      description: 'برپایی غرفه مبادله کتاب دانش‌آموزی و مسابقه معرفی کتاب برتر در زنگ تفریح',
+      description: 'برپایی غرفه مبادله کتاب دانش‌آموزی و نشست معرفی کتاب با پاسپورت کتاب‌خوانی',
       subtasks: [
-        { id: 'st-1', title: 'اطلاع‌رسانی در کلاس‌ها و نصب پوستر', done: true },
+        { id: 'st-1', title: 'اطلاع‌رسانی در کلاس‌ها و توزیع پاسپورت کتاب‌خوانی', done: true },
         { id: 'st-2', title: 'چیدمان میزها در سالن اجتماعات', done: true },
-        { id: 'st-3', title: 'ثبت اسامی شرکت‌کنندگان مسابقه خلاصه‌نویسی', done: false },
+        { id: 'st-3', title: 'ثبت اسامی کتاب‌خوان‌های برتر ماه در دیوار افتخار', done: false },
       ],
       participantStudentIds: ['stu-1', 'stu-4', 'stu-6'],
       reminderEnabled: true,
@@ -159,13 +171,16 @@ export async function loadDemoData(): Promise<void> {
     },
     {
       id: 'act-demo-2',
-      title: 'مراسم صبحگاه ویژه و تقدیر از برگزیدگان قرآنی',
+      title: 'مراسم صبحگاه ویژه و تقدیر از یاران نماز و برگزیدگان قرآنی',
       category: 'morning',
+      primaryDomain: 'اعتقادی، عبادی و اخلاقی',
+      organization: 'هیئت مذهبی مدرسه',
+      recurrence: 'daily',
       date: today,
       time: '07:45',
       status: 'planned',
       priority: 'medium',
-      responsible: 'کمیته قرآن و عترت',
+      responsible: 'یاران نماز و کمیته قرآن',
       description: 'تلاوت مجلسی، اجرای سرود همگانی و اهدای لوح تقدیر نفرات برتر مرحله آموزشگاهی',
       subtasks: [
         { id: 'st-4', title: 'چاپ لوح‌های تقدیر و آماده‌سازی جوایز', done: false },
@@ -189,10 +204,10 @@ export async function loadDemoData(): Promise<void> {
       description: 'مسابقات حذفی انفرادی تنیس روی میز بین نمایندگان کلاس‌ها',
       isTeamBased: false,
       participants: [
-        { id: 'p1', name: 'امیرحسین احمدی', studentId: 'stu-1', classLabel: 'نهم ۱' },
-        { id: 'p2', name: 'علیرضا صادقی', studentId: 'stu-3', classLabel: 'هشتم ۱' },
-        { id: 'p3', name: 'پارسا جعفری', studentId: 'stu-4', classLabel: 'هشتم ۱' },
-        { id: 'p4', name: 'سجاد نوری', studentId: 'stu-7', classLabel: 'نهم ۱' },
+        { id: 'p1', name: 'امیرحسین احمدی', studentId: 'stu-1', classLabel: 'ششم ۱' },
+        { id: 'p2', name: 'علیرضا صادقی', studentId: 'stu-3', classLabel: 'پنجم ۱' },
+        { id: 'p3', name: 'پارسا جعفری', studentId: 'stu-4', classLabel: 'پنجم ۱' },
+        { id: 'p4', name: 'سجاد نوری', studentId: 'stu-7', classLabel: 'ششم ۱' },
       ],
       matches: [
         { id: 'm-1-0', round: 1, matchIndex: 0, participantAId: 'p1', participantBId: 'p2', scoreA: 2, scoreB: 1, winnerId: 'p1' },
@@ -221,9 +236,9 @@ export async function loadDemoData(): Promise<void> {
         { id: 'c3', title: 'تکمیل رضایت‌نامه اولیا', done: false },
       ],
       participants: [
-        { studentId: 'stu-1', studentName: 'امیرحسین احمدی', classLabel: 'نهم ۱', consentReceived: true, feePaid: true, attended: false },
-        { studentId: 'stu-3', studentName: 'علیرضا صادقی', classLabel: 'هشتم ۱', consentReceived: true, feePaid: false, attended: false },
-        { studentId: 'stu-4', studentName: 'پارسا جعفری', classLabel: 'هشتم ۱', consentReceived: false, feePaid: false, attended: false },
+        { studentId: 'stu-1', studentName: 'امیرحسین احمدی', classLabel: 'ششم ۱', consentReceived: true, feePaid: true, attended: false },
+        { studentId: 'stu-3', studentName: 'علیرضا صادقی', classLabel: 'پنجم ۱', consentReceived: true, feePaid: false, attended: false },
+        { studentId: 'stu-4', studentName: 'پارسا جعفری', classLabel: 'پنجم ۱', consentReceived: false, feePaid: false, attended: false },
       ],
       createdAt: now,
     },
@@ -248,7 +263,7 @@ export async function loadDemoData(): Promise<void> {
       title: 'رتبه اول قرائت تحقیق مرحله آموزشگاهی',
       recipientName: 'محمدمهدی رضوی',
       studentId: 'stu-2',
-      classLabel: 'نهم ۱ (فردوسی)',
+      classLabel: 'ششم ۱ (فردوسی)',
       reason: 'کسب رتبه اول در مسابقات قرآن، عترت و نماز مرحله آموزشگاهی سال تحصیلی جاری',
       date: today,
       category: 'quran',
@@ -264,9 +279,37 @@ export async function loadDemoData(): Promise<void> {
     { id: 'bdg-3', title: 'تزئینات و چاپ بنر مراسم', type: 'expense', amount: 1150000, date: today, category: 'تبلیغات و فضاسازی', createdAt: now },
   ];
 
+  const leaguePoints: LeaguePointRecord[] = [
+    { id: 'lgp-1', classId: 'cls-501', className: 'پنجم ۱ (رازی)', criterion: 'حضور فعال در نماز', points: 5, date: today, monthKey, createdAt: now },
+    { id: 'lgp-2', classId: 'cls-501', className: 'پنجم ۱ (رازی)', criterion: 'کتاب‌خوانی', points: 5, date: today, monthKey, createdAt: now },
+    { id: 'lgp-3', classId: 'cls-601', className: 'ششم ۱ (فردوسی)', criterion: 'نظم کلاس', points: 5, date: today, monthKey, createdAt: now },
+    { id: 'lgp-4', classId: 'cls-601', className: 'ششم ۱ (فردوسی)', criterion: 'شرکت در مسابقات', points: 3, date: today, monthKey, createdAt: now },
+    { id: 'lgp-5', classId: 'cls-401', className: 'چهارم ۱ (ابوعلی سینا)', criterion: 'همکاری و کمک به دیگران', points: 5, date: today, monthKey, createdAt: now },
+  ];
+
+  const studentRoles: StudentRoleAssignment[] = [
+    { id: 'rol-1', roleTitle: 'مسئول نماز (یار نماز)', studentId: 'stu-2', studentName: 'محمدمهدی رضوی', classLabel: 'ششم ۱ (فردوسی)', monthLabel, active: true, createdAt: now },
+    { id: 'rol-2', roleTitle: 'خبرنگار کلاس (پانا)', studentId: 'stu-3', studentName: 'علیرضا صادقی', classLabel: 'پنجم ۱ (رازی)', monthLabel, active: true, createdAt: now },
+    { id: 'rol-3', roleTitle: 'مسئول کتابخانه', studentId: 'stu-4', studentName: 'پارسا جعفری', classLabel: 'پنجم ۱ (رازی)', monthLabel, active: true, createdAt: now },
+  ];
+
+  const goodDeeds: GoodDeedEntry[] = [
+    { id: 'gd-1', text: 'طاها در زنگ تفریح به دوست کلاس اولی‌اش کمک کرد تا کیفش را مرتب کند و او را به بازی راه داد.', studentName: 'طاها حسینی', classLabel: 'چهارم ۱ (ابوعلی سینا)', isAnonymous: false, date: today, readInMorning: false, createdAt: now },
+    { id: 'gd-2', text: 'یکی از بچه‌های پنجم بدون اینکه کسی ببیند کاغذهای حیاط را جمع کرد.', isAnonymous: true, date: today, readInMorning: true, createdAt: now },
+  ];
+
+  const honorWall: HonorWallEntry[] = [
+    { id: 'hnr-1', badgeTitle: 'بهترین کتاب‌خوان', studentId: 'stu-4', studentName: 'پارسا جعفری', classLabel: 'پنجم ۱ (رازی)', reason: 'معرفی جذاب ۳ کتاب در باشگاه ۱۰ دقیقه با کتاب', date: today, createdAt: now },
+    { id: 'hnr-2', badgeTitle: 'فعال قرآنی', studentId: 'stu-2', studentName: 'محمدمهدی رضوی', classLabel: 'ششم ۱ (فردوسی)', reason: 'همکاری منظم به‌عنوان یار نماز و مؤذن مدرسه', date: today, createdAt: now },
+  ];
+
   await db.transaction(
     'rw',
-    [db.classrooms, db.studentGroups, db.students, db.activities, db.tournaments, db.camps, db.prayerRecords, db.awards, db.budget, db.templates],
+    [
+      db.classrooms, db.studentGroups, db.students, db.activities, db.tournaments,
+      db.camps, db.prayerRecords, db.awards, db.budget, db.templates,
+      db.leaguePoints, db.studentRoles, db.goodDeeds, db.honorWall,
+    ],
     async () => {
       await db.classrooms.bulkPut(classes);
       await db.studentGroups.bulkPut(groups);
@@ -278,6 +321,10 @@ export async function loadDemoData(): Promise<void> {
       await db.awards.bulkPut(awards);
       await db.budget.bulkPut(budget);
       await db.templates.bulkPut(BUILTIN_TEMPLATES);
+      await db.leaguePoints.bulkPut(leaguePoints);
+      await db.studentRoles.bulkPut(studentRoles);
+      await db.goodDeeds.bulkPut(goodDeeds);
+      await db.honorWall.bulkPut(honorWall);
     }
   );
 }
@@ -285,7 +332,12 @@ export async function loadDemoData(): Promise<void> {
 export async function clearAllUserData(): Promise<void> {
   await db.transaction(
     'rw',
-    [db.classrooms, db.studentGroups, db.students, db.activities, db.tournaments, db.camps, db.prayerRecords, db.awards, db.budget, db.archiveDocs, db.customOccasions, db.occasionOverrides],
+    [
+      db.classrooms, db.studentGroups, db.students, db.activities, db.tournaments,
+      db.camps, db.prayerRecords, db.awards, db.budget, db.archiveDocs,
+      db.customOccasions, db.occasionOverrides, db.leaguePoints,
+      db.studentRoles, db.goodDeeds, db.honorWall,
+    ],
     async () => {
       await Promise.all([
         db.classrooms.clear(),
@@ -300,6 +352,10 @@ export async function clearAllUserData(): Promise<void> {
         db.archiveDocs.clear(),
         db.customOccasions.clear(),
         db.occasionOverrides.clear(),
+        db.leaguePoints.clear(),
+        db.studentRoles.clear(),
+        db.goodDeeds.clear(),
+        db.honorWall.clear(),
       ]);
     }
   );

@@ -1,615 +1,1689 @@
 {
-  "bankVersion": "1405.1.0",
-  "updatedAt": "1405/01/01",
-  "description": "بانک جامع مناسبت‌های ملی، مذهبی، فرهنگی و آموزشی سال تحصیلی مدارس ایران (قابل به‌روزرسانی مستقل بدون حذف تغییرات کاربر)",
+  "bankVersion": "1405-1406.2.0",
+  "updatedAt": "1405/07/01",
+  "description": "تقویم آموزشی و مناسبت‌های سال تحصیلی ۱۴۰۵-۱۴۰۶ (دبستان رازی) شامل مناسبت‌های روزانه و بازه‌های مناسبتی با ساحت‌های شش‌گانه سند تحول بنیادین",
   "occasions": [
     {
-      "id": "sh-01-01",
-      "title": "آغاز سال نو و عید نوروز",
-      "month": 1,
-      "day": 1,
-      "category": "national",
-      "isHoliday": true,
-      "description": "جشن باستانی نوروز و آغاز فصل بهار",
-      "suggestedActivities": [
-        "پویش عیدانه و کتاب‌خوانی نوروزی",
-        "مسابقه عکاسی بهار"
-      ]
-    },
-    {
-      "id": "sh-01-12",
-      "title": "روز جمهوری اسلامی ایران",
-      "month": 1,
-      "day": 12,
-      "category": "national",
-      "isHoliday": true,
-      "description": "سالروز استقرار نظام جمهوری اسلامی ایران",
-      "suggestedActivities": [
-        "مراسم صبحگاه ویژه",
-        "مسابقه روزنامه‌دیواری"
-      ]
-    },
-    {
-      "id": "sh-01-13",
-      "title": "روز طبیعت",
-      "month": 1,
-      "day": 13,
-      "category": "cultural",
-      "isHoliday": true,
-      "description": "پاسداشت محیط زیست و طبیعت",
-      "suggestedActivities": [
-        "پویش محیط زیست پاک",
-        "کاشت نهال در حیاط مدرسه"
-      ]
-    },
-    {
-      "id": "sh-01-20",
-      "title": "روز ملی فناوری هسته‌ای",
-      "month": 1,
-      "day": 20,
-      "category": "educational",
-      "isHoliday": false,
-      "description": "گرامیداشت دستاوردهای علمی و فناوری دانشمندان ایرانی",
-      "suggestedActivities": [
-        "نمایشگاه علمی دانش‌آموزی",
-        "سخنرانی ترویج علم"
-      ]
-    },
-    {
-      "id": "sh-01-25",
-      "title": "روز بزرگداشت عطار نیشابوری",
-      "month": 1,
-      "day": 25,
-      "category": "cultural",
-      "isHoliday": false,
-      "description": "بزرگداشت شاعر و عارف نامدار ایرانی",
-      "suggestedActivities": [
-        "محفل شعرخوانی و داستان‌خوانی منطق‌الطیر"
-      ]
-    },
-    {
-      "id": "sh-02-01",
-      "title": "روز بزرگداشت سعدی",
-      "month": 2,
-      "day": 1,
-      "category": "cultural",
-      "isHoliday": false,
-      "description": "گرامیداشت استاد سخن شیخ مصلح‌الدین سعدی شیرازی",
-      "suggestedActivities": [
-        "مسابقه حفظ و قرائت حکایات گلستان",
-        "مشاعره دانش‌آموزی"
-      ]
-    },
-    {
-      "id": "sh-02-03",
-      "title": "روز بزرگداشت شیخ بهایی",
-      "month": 2,
-      "day": 3,
-      "category": "educational",
-      "isHoliday": false,
-      "description": "روز معمار و دانشمند جامع‌الاطراف ایرانی",
-      "suggestedActivities": [
-        "معرفی مفاخر علمی در صبحگاه"
-      ]
-    },
-    {
-      "id": "sh-02-10",
-      "title": "روز ملی خلیج فارس",
-      "month": 2,
-      "day": 10,
-      "category": "national",
-      "isHoliday": false,
-      "description": "پاسداشت نام و هویت تاریخی خلیج فارس",
-      "suggestedActivities": [
-        "نمایشگاه نقاشی و کاردستی خلیج فارس",
-        "مسابقه مقاله‌نویسی"
-      ]
-    },
-    {
-      "id": "sh-02-12",
-      "title": "روز معلم و هفته بزرگداشت مقام معلم",
-      "month": 2,
-      "day": 12,
-      "category": "educational",
-      "isHoliday": false,
-      "description": "سالروز شهادت استاد مطهری و تجلیل از معلمان",
-      "suggestedActivities": [
-        "جشن سپاس معلم با همکاری شورای دانش‌آموزی",
-        "توزیع کارت تبریک دست‌ساز",
-        "تقدیر از معلمان پیشکسوت"
-      ]
-    },
-    {
-      "id": "sh-02-25",
-      "title": "روز پاسداشت زبان فارسی و بزرگداشت فردوسی",
-      "month": 2,
-      "day": 25,
-      "category": "cultural",
-      "isHoliday": false,
-      "description": "گرامیداشت حکیم ابوالقاسم فردوسی و زبان فارسی",
-      "suggestedActivities": [
-        "جشنواره شاهنامه‌خوانی و نقالی",
-        "مسابقه خوشنویسی اشعار شاهنامه"
-      ]
-    },
-    {
-      "id": "sh-02-28",
-      "title": "روز بزرگداشت حکیم عمر خیام",
-      "month": 2,
-      "day": 28,
-      "category": "educational",
-      "isHoliday": false,
-      "description": "بزرگداشت ریاضی‌دان، منجم و شاعر ایرانی",
-      "suggestedActivities": [
-        "مسابقه معماهای ریاضی و نجوم"
-      ]
-    },
-    {
-      "id": "sh-03-03",
-      "title": "سالروز آزادسازی خرمشهر",
-      "month": 3,
-      "day": 3,
-      "category": "national",
-      "isHoliday": false,
-      "description": "روز مقاومت، ایثار و پیروزی",
-      "suggestedActivities": [
-        "مراسم صبحگاه ویژه و خاطره‌گویی",
-        "نمایشگاه عکس مقاومت"
-      ]
-    },
-    {
-      "id": "sh-03-14",
-      "title": "رحلت حضرت امام خمینی (ره)",
-      "month": 3,
-      "day": 14,
-      "category": "national",
-      "isHoliday": true,
-      "description": "سالروز ارتحال بنیان‌گذار جمهوری اسلامی ایران",
-      "suggestedActivities": [
-        "برنامه کتاب‌خوانی و آشنایی با اندیشه‌های انقلاب"
-      ]
-    },
-    {
-      "id": "sh-03-15",
-      "title": "قیام خونین ۱۵ خرداد",
-      "month": 3,
-      "day": 15,
-      "category": "national",
-      "isHoliday": true,
-      "description": "گرامیداشت قیام ۱۵ خرداد ۱۳۴۲",
-      "suggestedActivities": [
-        "پخش مستند تاریخی"
-      ]
-    },
-    {
-      "id": "sh-04-07",
-      "title": "روز قوه قضائیه و شهادت شهید بهشتی",
-      "month": 4,
-      "day": 7,
-      "category": "national",
-      "isHoliday": false,
-      "description": "گرامیداشت شهدای هفتم تیر",
-      "suggestedActivities": [
-        "اطلاع‌رسانی در کانال پرورشی تابستانه"
-      ]
-    },
-    {
-      "id": "sh-04-14",
-      "title": "روز قلم",
-      "month": 4,
-      "day": 14,
-      "category": "cultural",
-      "isHoliday": false,
-      "description": "تجلیل از نویسندگان و تشویق نویسندگی دانش‌آموزی",
-      "suggestedActivities": [
-        "فراخوان داستان کوتاه تابستانی"
-      ]
-    },
-    {
-      "id": "sh-05-01",
-      "title": "آغاز پایگاه‌های تابستانی و اوقات فراغت",
-      "month": 5,
-      "day": 1,
-      "category": "school",
-      "isHoliday": false,
-      "description": "شروع کلاس‌های مهارتی، ورزشی و قرآنی تابستان",
-      "suggestedActivities": [
-        "ثبت‌نام کارگاه‌های تابستانی",
-        "مسابقات فوتسال و شطرنج تابستانه"
-      ]
-    },
-    {
-      "id": "sh-06-01",
-      "title": "روز بزرگداشت ابوعلی سینا و روز پزشک",
-      "month": 6,
-      "day": 1,
-      "category": "educational",
-      "isHoliday": false,
-      "description": "بزرگداشت شیخ‌الرئیس ابن‌سینا",
-      "suggestedActivities": [
-        "پوستر معرفی زندگی‌نامه ابن‌سینا"
-      ]
-    },
-    {
-      "id": "sh-06-31",
-      "title": "آغاز هفته دفاع مقدس",
-      "month": 6,
-      "day": 31,
-      "category": "national",
-      "isHoliday": false,
-      "description": "گرامیداشت رشادت‌های رزمندگان دفاع مقدس",
-      "suggestedActivities": [
-        "نواختن زنگ ایثار و مقاومت",
-        "دعوت از راویان دفاع مقدس",
-        "برپایی نمایشگاه یاد یاران"
-      ]
-    },
-    {
-      "id": "sh-07-01",
-      "title": "جشن بازگشایی مدارس و آغاز سال تحصیلی",
+      "id": "cal-1405-07-07-1",
+      "title": "روز آتش‌نشانی و ایمنی",
       "month": 7,
-      "day": 1,
-      "category": "school",
+      "day": 7,
+      "category": "educational",
+      "axis": "سلامت و ایمنی",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "علمی و فناورانه"
+      ],
       "isHoliday": false,
-      "description": "استقبال از دانش‌آموزان، زنگ مهر و مقاومت",
-      "suggestedActivities": [
-        "تزئین حیاط و ورودی مدرسه",
-        "عبور از زیر قرآن",
-        "اهدای هدیه نمادین به پایه اولی‌ها",
-        "سخنرانی آغاز سال"
-      ]
+      "description": "محور: سلامت و ایمنی | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-07-08",
-      "title": "روز بزرگداشت مولوی",
+      "id": "cal-1405-07-08-2",
+      "title": "بزرگداشت مولوی",
       "month": 7,
       "day": 8,
       "category": "cultural",
+      "axis": "فرهنگی و ادبی",
+      "primaryDomain": "زیبایی‌شناختی و هنری",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "علمی و فناورانه"
+      ],
       "isHoliday": false,
-      "description": "گرامیداشت مولانا جلال‌الدین محمد بلخی",
-      "suggestedActivities": [
-        "قرائت حکایت‌های مثنوی در صبحگاه"
-      ]
+      "description": "محور: فرهنگی و ادبی | ساحت اصلی: زیبایی‌شناختی و هنری",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-07-13",
-      "title": "روز نیروی انتظامی",
+      "id": "cal-1405-07-13-3",
+      "title": "روز جهانی معلم",
       "month": 7,
       "day": 13,
-      "category": "national",
+      "category": "educational",
+      "axis": "تربیتی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "علمی و فناورانه"
+      ],
       "isHoliday": false,
-      "description": "آموزش انضباط اجتماعی و فرهنگ ترافیک",
-      "suggestedActivities": [
-        "کارگاه آموزش ایمنی ترافیک و همیار پلیس"
-      ]
+      "description": "محور: تربیتی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-07-16",
+      "id": "cal-1405-07-16-4",
       "title": "روز ملی کودک",
       "month": 7,
       "day": 16,
-      "category": "cultural",
+      "category": "educational",
+      "axis": "دانش‌آموزی و تربیتی",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
       "isHoliday": false,
-      "description": "هفته ملی کودک و نشاط دانش‌آموزی",
-      "suggestedActivities": [
-        "جشنواره بازی‌های بومی محلی",
-        "مسابقه نقاشی همگانی"
-      ]
+      "description": "محور: دانش‌آموزی و تربیتی | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-07-20",
-      "title": "روز بزرگداشت حافظ",
+      "id": "cal-1405-07-19-5",
+      "title": "روز جهانی دختر",
+      "month": 7,
+      "day": 19,
+      "category": "cultural",
+      "axis": "اجتماعی و خانواده",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "زیستی و بدنی",
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ],
+      "isHoliday": false,
+      "description": "محور: اجتماعی و خانواده | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-07-20-6",
+      "title": "بزرگداشت حافظ",
       "month": 7,
       "day": 20,
       "category": "cultural",
+      "axis": "فرهنگی و ادبی",
+      "primaryDomain": "زیبایی‌شناختی و هنری",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ],
       "isHoliday": false,
-      "description": "بزرگداشت لسان‌الغیب حافظ شیرازی",
-      "suggestedActivities": [
-        "محفل حافظ‌خوانی و مسابقه خطاطی"
-      ]
+      "description": "محور: فرهنگی و ادبی | ساحت اصلی: زیبایی‌شناختی و هنری",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-07-24",
-      "title": "روز پیوند اولیا و مربیان",
+      "id": "cal-1405-07-24-7",
+      "title": "روز جهانی غذا",
       "month": 7,
       "day": 24,
-      "category": "school",
+      "category": "educational",
+      "axis": "سلامت و تغذیه",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اقتصادی و حرفه‌ای"
+      ],
       "isHoliday": false,
-      "description": "هفته پیوند و انتخابات انجمن اولیا و مربیان",
-      "suggestedActivities": [
-        "برگزاری مجمع عمومی اولیا",
-        "کارگاه مهارت‌های فرزندپروری"
-      ]
+      "description": "محور: سلامت و تغذیه | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-07-26",
+      "id": "cal-1405-07-26-8",
       "title": "روز تربیت بدنی و ورزش",
       "month": 7,
       "day": 26,
-      "category": "school",
+      "category": "educational",
+      "axis": "سلامت و ورزش",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "اخلاقی"
+      ],
       "isHoliday": false,
-      "description": "آغاز المپیاد ورزشی درون‌مدرسه‌ای",
-      "suggestedActivities": [
-        "افتتاحیه المپیاد ورزشی درون‌مدرسه‌ای",
-        "مسابقات طناب‌کشی، تنیس روی میز و فوتسال"
-      ]
+      "description": "محور: سلامت و ورزش | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-08-03",
-      "title": "انتخابات شوراهای دانش‌آموزی",
-      "month": 8,
-      "day": 3,
-      "category": "school",
-      "isHoliday": false,
-      "description": "تمرین مردم‌سالاری و مشارکت دانش‌آموزان در اداره مدرسه",
-      "suggestedActivities": [
-        "ثبت‌نام نامزدها و تبلیغات سالم",
-        "برگزاری صندوق رأی و شمارش آرا",
-        "اعلام نتایج و صدور احکام شورا"
-      ]
-    },
-    {
-      "id": "sh-08-08",
-      "title": "روز نوجوان و بسیج دانش‌آموزی",
+      "id": "cal-1405-08-08-9",
+      "title": "روز نوجوان / سالروز شهادت حسین فهمیده",
       "month": 8,
       "day": 8,
-      "category": "school",
+      "category": "national",
+      "axis": "تربیتی و دفاع مقدس",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیستی و بدنی"
+      ],
       "isHoliday": false,
-      "description": "سالروز شهادت شهید محمدحسین فهمیده",
-      "suggestedActivities": [
-        "صبحگاه ویژه هفته بسیج دانش‌آموزی",
-        "مسابقه کتاب‌خوانی و وصیت‌نامه شهدا"
-      ]
+      "description": "محور: تربیتی و دفاع مقدس | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-08-13",
-      "title": "روز دانش‌آموز",
+      "id": "cal-1405-08-13-10",
+      "title": "روز دانش‌آموز و روز ملی مبارزه با استکبار",
       "month": 8,
       "day": 13,
-      "category": "school",
+      "category": "national",
+      "axis": "دانش‌آموزی و انقلاب",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "علمی و فناورانه"
+      ],
       "isHoliday": false,
-      "description": "گرامیداشت روز ملی مبارزه با استکبار جهانی و روز دانش‌آموز",
-      "suggestedActivities": [
-        "جشن روز دانش‌آموز",
-        "تقدیر از دانش‌آموزان فعال پرورشی و علمی",
-        "تریبون آزاد دانش‌آموزی"
-      ]
+      "description": "محور: دانش‌آموزی و انقلاب | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-08-24",
-      "title": "روز کتاب، کتاب‌خوانی و کتابدار",
+      "id": "cal-1405-08-14-11",
+      "title": "روز فرهنگ عمومی",
+      "month": 8,
+      "day": 14,
+      "category": "cultural",
+      "axis": "فرهنگی و اجتماعی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": false,
+      "description": "محور: فرهنگی و اجتماعی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-08-22-12",
+      "title": "شهادت حضرت فاطمه زهرا (س)",
+      "month": 8,
+      "day": 22,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-08-24-13",
+      "title": "روز کتاب و کتابخوانی",
       "month": 8,
       "day": 24,
       "category": "cultural",
+      "axis": "فرهنگی",
+      "primaryDomain": "علمی و فناورانه",
+      "relatedDomains": [
+        "زیبایی‌شناختی و هنری",
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ],
       "isHoliday": false,
-      "description": "آغاز هفته کتاب و ترویج فرهنگ مطالعه",
-      "suggestedActivities": [
-        "نمایشگاه و مبادله کتاب دانش‌آموزی",
-        "مسابقه خلاصه‌نویسی و معرفی کتاب",
-        "عضویت رایگان در کتابخانه مدرسه"
-      ]
+      "description": "محور: فرهنگی | ساحت اصلی: علمی و فناورانه",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-09-05",
-      "title": "روز بسیج مستضعفین",
+      "id": "cal-1405-08-29-14",
+      "title": "روز جهانی کودک",
+      "month": 8,
+      "day": 29,
+      "category": "cultural",
+      "axis": "اجتماعی",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": false,
+      "description": "محور: اجتماعی | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-09-09-15",
+      "title": "ولادت حضرت فاطمه زهرا (س) و روز مادر",
       "month": 9,
-      "day": 5,
-      "category": "national",
+      "day": 9,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی و خانواده",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
       "isHoliday": false,
-      "description": "هفته بسیج و برنامه‌های جهادی و فرهنگی",
-      "suggestedActivities": [
-        "پویش نذر خدمت و کمک مؤمنانه",
-        "نشست بصیرتی"
-      ]
+      "description": "محور: مذهبی و خانواده | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-09-08",
-      "title": "مانور سراسری زلزله و ایمنی در مدارس",
+      "id": "cal-1405-09-12-16",
+      "title": "روز جهانی افراد دارای معلولیت",
       "month": 9,
-      "day": 8,
-      "category": "school",
+      "day": 12,
+      "category": "cultural",
+      "axis": "اجتماعی",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ],
       "isHoliday": false,
-      "description": "آموزش پناه‌گیری صحیح و واکنش در بحران",
-      "suggestedActivities": [
-        "اجرای عملی مانور زلزله با همکاری هلال احمر",
-        "تشکیل تیم‌های امداد دانش‌آموزی"
-      ]
+      "description": "محور: اجتماعی | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-09-16",
+      "id": "cal-1405-09-16-17",
       "title": "روز دانشجو",
       "month": 9,
       "day": 16,
       "category": "educational",
+      "axis": "اجتماعی و علمی",
+      "primaryDomain": "علمی و فناورانه",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "اقتصادی و حرفه‌ای"
+      ],
       "isHoliday": false,
-      "description": "آشنایی دانش‌آموزان با مسیر علم‌آموزی و دانشگاه",
-      "suggestedActivities": [
-        "نشست هدایت تحصیلی و معرفی رشته‌ها"
-      ]
+      "description": "محور: اجتماعی و علمی | ساحت اصلی: علمی و فناورانه",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-09-25",
-      "title": "روز پژوهش",
+      "id": "cal-1405-09-19-18",
+      "title": "روز جهانی حقوق بشر",
       "month": 9,
-      "day": 25,
-      "category": "educational",
+      "day": 19,
+      "category": "cultural",
+      "axis": "اجتماعی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیستی و بدنی"
+      ],
       "isHoliday": false,
-      "description": "هفته پژوهش و فناوری دانش‌آموزی",
-      "suggestedActivities": [
-        "نمایشگاه دست‌سازه‌ها و آزمایش‌های علمی",
-        "تقدیر از پژوهشگران برتر مدرسه"
-      ]
+      "description": "محور: اجتماعی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-09-30",
-      "title": "شب یلدا (آیین سنتی)",
+      "id": "cal-1405-09-22-19",
+      "title": "شهادت امام هادی (ع)",
+      "month": 9,
+      "day": 22,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-09-29-20",
+      "title": "ولادت امام جواد (ع)",
+      "month": 9,
+      "day": 29,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-09-30-21",
+      "title": "شب یلدا",
       "month": 9,
       "day": 30,
       "category": "cultural",
+      "axis": "فرهنگی و اجتماعی",
+      "primaryDomain": "زیبایی‌شناختی و هنری",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ],
       "isHoliday": false,
-      "description": "پاسداشت صله رحم و آیین‌های کهن ایرانی",
-      "suggestedActivities": [
-        "جشنواره حافظ‌خوانی و قصه‌گویی یلدا",
-        "پویش مهربانی یلدایی"
-      ]
+      "description": "محور: فرهنگی و اجتماعی | ساحت اصلی: زیبایی‌شناختی و هنری",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-10-09",
+      "id": "cal-1405-10-02-22",
+      "title": "ولادت امام علی (ع) و روز پدر",
+      "month": 10,
+      "day": 2,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی و خانواده",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی و خانواده | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-10-05-23",
+      "title": "روز ایمنی در برابر زلزله",
+      "month": 10,
+      "day": 5,
+      "category": "educational",
+      "axis": "سلامت و ایمنی",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: سلامت و ایمنی | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-10-09-24",
       "title": "روز بصیرت و میثاق امت با ولایت",
       "month": 10,
       "day": 9,
       "category": "national",
+      "axis": "ملی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "علمی و فناورانه"
+      ],
       "isHoliday": false,
-      "description": "گرامیداشت حماسه نهم دی",
-      "suggestedActivities": [
-        "مراسم صبحگاه و نشست پرسش و پاسخ"
-      ]
+      "description": "محور: ملی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-10-13",
-      "title": "سالروز شهادت سردار حاج قاسم سلیمانی",
+      "id": "cal-1405-10-16-25",
+      "title": "مبعث پیامبر اکرم (ص)",
       "month": 10,
-      "day": 13,
-      "category": "national",
-      "isHoliday": false,
-      "description": "روز جهانی مقاومت و بزرگداشت مکتب ایثار",
-      "suggestedActivities": [
-        "محفل انس با قرآن و یادواره",
-        "مسابقه دل‌نوشته و نقاشی"
-      ]
+      "day": 16,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی و قرآنی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی و قرآنی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-11-12",
-      "title": "آغاز دهه فجر انقلاب اسلامی",
+      "id": "cal-1405-10-19-26",
+      "title": "روز جهانی آموزش",
+      "month": 10,
+      "day": 19,
+      "category": "educational",
+      "axis": "علمی و تربیتی",
+      "primaryDomain": "علمی و فناورانه",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "اقتصادی و حرفه‌ای"
+      ],
+      "isHoliday": false,
+      "description": "محور: علمی و تربیتی | ساحت اصلی: علمی و فناورانه",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-11-04-27",
+      "title": "نیمه شعبان و ولادت امام زمان (عج)",
       "month": 11,
-      "day": 12,
-      "category": "national",
-      "isHoliday": false,
-      "description": "نواختن زنگ انقلاب ساعت ۹:۳۳ صبح",
-      "suggestedActivities": [
-        "نواختن زنگ انقلاب و آذین‌بندی مدرسه",
-        "جشنواره سرودهای همگانی و پاتوق کتاب",
-        "مسابقات ورزشی جام فجر"
-      ]
+      "day": 4,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-11-22",
-      "title": "پیروزی انقلاب اسلامی ایران",
+      "id": "cal-1405-11-19-28",
+      "title": "روز نیروی هوایی",
+      "month": 11,
+      "day": 19,
+      "category": "national",
+      "axis": "انقلاب و دفاع مقدس",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "علمی و فناورانه"
+      ],
+      "isHoliday": false,
+      "description": "محور: انقلاب و دفاع مقدس | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-11-22-29",
+      "title": "پیروزی انقلاب اسلامی",
       "month": 11,
       "day": 22,
       "category": "national",
+      "axis": "انقلاب",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیبایی‌شناختی و هنری"
+      ],
       "isHoliday": true,
-      "description": "جشن سالروز پیروزی انقلاب اسلامی",
-      "suggestedActivities": [
-        "حضور منسجم در راهپیمایی",
-        "جمع‌بندی و اهدای جوایز جام فجر"
-      ]
+      "description": "محور: انقلاب | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-12-08",
+      "id": "cal-1405-11-29-30",
+      "title": "قیام مردم تبریز",
+      "month": 11,
+      "day": 29,
+      "category": "national",
+      "axis": "انقلاب",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ],
+      "isHoliday": false,
+      "description": "محور: انقلاب | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-12-03-31",
+      "title": "ولادت امام حسن مجتبی (ع)",
+      "month": 12,
+      "day": 3,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": false,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-12-05-32",
+      "title": "بزرگداشت خواجه نصیرالدین طوسی و روز مهندس",
+      "month": 12,
+      "day": 5,
+      "category": "educational",
+      "axis": "علمی",
+      "primaryDomain": "علمی و فناورانه",
+      "relatedDomains": [
+        "اقتصادی و حرفه‌ای",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": false,
+      "description": "محور: علمی | ساحت اصلی: علمی و فناورانه",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-12-06-33",
+      "title": "شب قدر",
+      "month": 12,
+      "day": 6,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی و قرآنی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: مذهبی و قرآنی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-12-08-34",
       "title": "روز امور تربیتی و تربیت اسلامی",
       "month": 12,
       "day": 8,
       "category": "school",
+      "axis": "پرورشی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
       "isHoliday": false,
-      "description": "آغاز هفته تربیت اسلامی و گرامیداشت نهاد امور تربیتی",
-      "suggestedActivities": [
-        "نمایشگاه دستاوردهای پرورشی مدرسه",
-        "تجلیل از دانش‌آموزان فعال قرآنی و فرهنگی",
-        "برگزاری محفل انس با قرآن"
-      ]
+      "description": "محور: پرورشی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-12-14",
-      "title": "روز احسان و نیکوکاری",
+      "id": "cal-1405-12-08-35",
+      "title": "شب قدر",
       "month": 12,
-      "day": 14,
+      "day": 8,
+      "year": 1405,
       "category": "religious",
+      "axis": "مذهبی و قرآنی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی"
+      ],
       "isHoliday": false,
-      "description": "جشن نیکوکاری در مدارس برای حمایت از دانش‌آموزان نیازمند",
-      "suggestedActivities": [
-        "برپایی پایگاه جشن نیکوکاری",
-        "بسته‌بندی هدایای عیدانه با حفظ کرامت"
-      ]
+      "description": "محور: مذهبی و قرآنی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-12-15",
+      "id": "cal-1405-12-09-36",
+      "title": "شهادت رهبر انقلاب امام خامنه‌ای و کودکان میناب",
+      "month": 12,
+      "day": 9,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیستی و بدنی"
+      ],
+      "isHoliday": false,
+      "description": "محور: مذهبی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-12-09-37",
+      "title": "شهادت حضرت علی (ع)",
+      "month": 12,
+      "day": 9,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-12-10-38",
+      "title": "شب قدر",
+      "month": 12,
+      "day": 10,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی و قرآنی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: مذهبی و قرآنی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-12-15-39",
       "title": "روز درختکاری",
       "month": 12,
       "day": 15,
       "category": "cultural",
+      "axis": "محیط‌زیست",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
       "isHoliday": false,
-      "description": "آغاز هفته منابع طبیعی و کاشت نهال",
-      "suggestedActivities": [
-        "کاشت نهال توسط دانش‌آموزان در محوطه مدرسه",
-        "پویش هر کلاس یک گلدان"
-      ]
+      "description": "محور: محیط‌زیست | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-12-22",
-      "title": "روز بزرگداشت شهدا",
+      "id": "cal-1405-12-17-40",
+      "title": "روز جهانی زن",
       "month": 12,
-      "day": 22,
-      "category": "national",
+      "day": 17,
+      "category": "cultural",
+      "axis": "اجتماعی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیستی و بدنی"
+      ],
       "isHoliday": false,
-      "description": "تکریم مقام والای شهدا و خانواده‌های معظم ایشان",
-      "suggestedActivities": [
-        "غبارروبی مزار شهدا (اردوی کوتاه)",
-        "یادواره شهدای دانش‌آموز"
-      ]
+      "description": "محور: اجتماعی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
     },
     {
-      "id": "sh-12-29",
-      "title": "روز ملی شدن صنعت نفت ایران",
+      "id": "cal-1405-12-19-41",
+      "title": "عید سعید فطر",
+      "month": 12,
+      "day": 19,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیستی و بدنی"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-12-20-42",
+      "title": "عید سعید فطر",
+      "month": 12,
+      "day": 20,
+      "year": 1405,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1405-12-29-43",
+      "title": "روز ملی شدن صنعت نفت",
       "month": 12,
       "day": 29,
       "category": "national",
+      "axis": "ملی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اقتصادی و حرفه‌ای",
+        "علمی و فناورانه"
+      ],
       "isHoliday": true,
-      "description": "سالروز ملی شدن صنعت نفت",
-      "suggestedActivities": [
-        "بسته محتوایی تاریخی در کانال مدرسه"
-      ]
+      "description": "محور: ملی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
     },
     {
-      "id": "rl-quran-week",
-      "title": "هفته مسابقات قرآن، عترت و نماز (مرحله آموزشگاهی)",
-      "month": 9,
-      "day": 15,
+      "id": "cal-1406-01-01-44",
+      "title": "نوروز",
+      "month": 1,
+      "day": 1,
+      "category": "national",
+      "axis": "ملی و فرهنگی",
+      "primaryDomain": "زیبایی‌شناختی و هنری",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیستی و بدنی"
+      ],
+      "isHoliday": true,
+      "description": "محور: ملی و فرهنگی | ساحت اصلی: زیبایی‌شناختی و هنری",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-01-12-45",
+      "title": "روز جمهوری اسلامی",
+      "month": 1,
+      "day": 12,
+      "category": "national",
+      "axis": "انقلاب",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "علمی و فناورانه"
+      ],
+      "isHoliday": true,
+      "description": "محور: انقلاب | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-01-13-46",
+      "title": "روز طبیعت",
+      "month": 1,
+      "day": 13,
+      "category": "cultural",
+      "axis": "محیط‌زیست",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": true,
+      "description": "محور: محیط‌زیست | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-01-14-47",
+      "title": "شهادت امام جعفر صادق (ع)",
+      "month": 1,
+      "day": 14,
+      "year": 1406,
       "category": "religious",
-      "isHoliday": false,
-      "description": "برگزاری مرحله مدرسه‌ای مسابقات قرائت، حفظ، اذان، احکام و انشای نماز",
-      "suggestedActivities": [
-        "تشکیل کمیته داوران قرآنی",
-        "ثبت‌نام دانش‌آموزان در رشته‌های قرآنی",
-        "صدور تقدیرنامه و اعزام برگزیدگان به منطقه"
-      ]
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
     },
     {
-      "id": "rl-jashn-taklif",
-      "title": "جشن تکلیف / جشن بندگی (پیشنهادی)",
-      "month": 11,
-      "day": 18,
+      "id": "cal-1406-01-20-48",
+      "title": "ولادت حضرت معصومه (س) و روز دختر",
+      "month": 1,
+      "day": 20,
+      "year": 1406,
       "category": "religious",
+      "axis": "مذهبی و اجتماعی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیستی و بدنی"
+      ],
       "isHoliday": false,
-      "description": "آیین معنوی ورود به سن تکلیف و انس با نماز",
-      "suggestedActivities": [
-        "آموزش عملی احکام و وضو",
-        "جشن با حضور اولیا",
-        "اهدای سجاده و لوح یادبود"
-      ]
+      "description": "محور: مذهبی و اجتماعی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
     },
     {
-      "id": "sc-cultural-arts",
-      "title": "جشنواره فرهنگی و هنری فردا (مرحله مدرسه)",
-      "month": 10,
+      "id": "cal-1406-01-29-49",
+      "title": "روز ارتش",
+      "month": 1,
+      "day": 29,
+      "category": "national",
+      "axis": "دفاع مقدس",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "علمی و فناورانه"
+      ],
+      "isHoliday": false,
+      "description": "محور: دفاع مقدس | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-01-30-50",
+      "title": "ولادت امام رضا (ع)",
+      "month": 1,
+      "day": 30,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": false,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-02-01-51",
+      "title": "بزرگداشت سعدی",
+      "month": 2,
+      "day": 1,
+      "category": "cultural",
+      "axis": "فرهنگی",
+      "primaryDomain": "زیبایی‌شناختی و هنری",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: فرهنگی | ساحت اصلی: زیبایی‌شناختی و هنری",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-02-02-52",
+      "title": "روز زمین پاک",
+      "month": 2,
+      "day": 2,
+      "category": "cultural",
+      "axis": "محیط‌زیست",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: محیط‌زیست | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-02-10-53",
+      "title": "روز ملی خلیج فارس",
+      "month": 2,
+      "day": 10,
+      "category": "national",
+      "axis": "ملی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": false,
+      "description": "محور: ملی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-02-12-54",
+      "title": "روز معلم",
+      "month": 2,
+      "day": 12,
+      "category": "educational",
+      "axis": "تربیتی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ],
+      "isHoliday": false,
+      "description": "محور: تربیتی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-02-25-55",
+      "title": "بزرگداشت فردوسی و روز جهانی خانواده",
+      "month": 2,
       "day": 25,
-      "category": "school",
+      "category": "cultural",
+      "axis": "فرهنگی و خانواده",
+      "primaryDomain": "زیبایی‌شناختی و هنری",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ],
       "isHoliday": false,
-      "description": "مسابقات تئاتر، سرود، خوشنویسی، عکاسی، نقاشی و داستان‌نویسی",
-      "suggestedActivities": [
-        "فراخوان ارسال آثار هنری",
-        "داوری آثار و برپایی گالری مدرسه",
-        "ثبت برگزیدگان در سامانه"
+      "description": "محور: فرهنگی و خانواده | ساحت اصلی: زیبایی‌شناختی و هنری",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-02-27-56",
+      "title": "روز ارتباطات و روابط عمومی",
+      "month": 2,
+      "day": 27,
+      "category": "cultural",
+      "axis": "اجتماعی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اقتصادی و حرفه‌ای"
+      ],
+      "isHoliday": false,
+      "description": "محور: اجتماعی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-02-28-57",
+      "title": "بزرگداشت خیام",
+      "month": 2,
+      "day": 28,
+      "category": "educational",
+      "axis": "علمی و فرهنگی",
+      "primaryDomain": "علمی و فناورانه",
+      "relatedDomains": [
+        "زیبایی‌شناختی و هنری",
+        "اقتصادی و حرفه‌ای"
+      ],
+      "isHoliday": false,
+      "description": "محور: علمی و فرهنگی | ساحت اصلی: علمی و فناورانه",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-02-27-58",
+      "title": "عید سعید قربان",
+      "month": 2,
+      "day": 27,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیستی و بدنی"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-03-03-59",
+      "title": "سالروز آزادسازی خرمشهر",
+      "month": 3,
+      "day": 3,
+      "category": "national",
+      "axis": "دفاع مقدس",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیستی و بدنی"
+      ],
+      "isHoliday": false,
+      "description": "محور: دفاع مقدس | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-03-04-60",
+      "title": "عید غدیر خم",
+      "month": 3,
+      "day": 4,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-03-10-61",
+      "title": "عید مباهله",
+      "month": 3,
+      "day": 10,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "علمی و فناورانه"
+      ],
+      "isHoliday": false,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-03-14-62",
+      "title": "رحلت امام خمینی (ره)",
+      "month": 3,
+      "day": 14,
+      "category": "national",
+      "axis": "انقلاب",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": true,
+      "description": "محور: انقلاب | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-03-15-63",
+      "title": "قیام ۱۵ خرداد",
+      "month": 3,
+      "day": 15,
+      "category": "national",
+      "axis": "انقلاب",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ],
+      "isHoliday": true,
+      "description": "محور: انقلاب | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-03-23-64",
+      "title": "سالروز شهادت فرماندهان و شهدای اقتدار جنگ ۱۲روزه",
+      "month": 3,
+      "day": 23,
+      "category": "religious",
+      "axis": "ملی، مذهبی و دفاع مقدس",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "علمی و فناورانه"
+      ],
+      "isHoliday": false,
+      "description": "محور: ملی، مذهبی و دفاع مقدس | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-03-24-65",
+      "title": "تاسوعای حسینی",
+      "month": 3,
+      "day": 24,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-03-25-66",
+      "title": "عاشورای حسینی",
+      "month": 3,
+      "day": 25,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-03-26-67",
+      "title": "شهادت امام سجاد (ع)",
+      "month": 3,
+      "day": 26,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": false,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-03-31-68",
+      "title": "روز جهانی یوگا / موسیقی",
+      "month": 3,
+      "day": 31,
+      "category": "educational",
+      "axis": "سلامت و فرهنگی",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "زیبایی‌شناختی و هنری",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: سلامت و فرهنگی | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-04-14-69",
+      "title": "روز قلم",
+      "month": 4,
+      "day": 14,
+      "category": "cultural",
+      "axis": "فرهنگی",
+      "primaryDomain": "زیبایی‌شناختی و هنری",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ],
+      "isHoliday": false,
+      "description": "محور: فرهنگی | ساحت اصلی: زیبایی‌شناختی و هنری",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-04-22-70",
+      "title": "روز فناوری اطلاعات",
+      "month": 4,
+      "day": 22,
+      "category": "educational",
+      "axis": "علمی و فناورانه",
+      "primaryDomain": "علمی و فناورانه",
+      "relatedDomains": [
+        "اقتصادی و حرفه‌ای",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: علمی و فناورانه | ساحت اصلی: علمی و فناورانه",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-04-26-71",
+      "title": "روز جهانی ایموجی",
+      "month": 4,
+      "day": 26,
+      "category": "cultural",
+      "axis": "فرهنگی و ارتباطات",
+      "primaryDomain": "زیبایی‌شناختی و هنری",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: فرهنگی و ارتباطات | ساحت اصلی: زیبایی‌شناختی و هنری",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-05-03-72",
+      "title": "اربعین حسینی",
+      "month": 5,
+      "day": 3,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-05-11-73",
+      "title": "رحلت پیامبر اکرم (ص) و شهادت امام حسن مجتبی (ع)",
+      "month": 5,
+      "day": 11,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-05-12-74",
+      "title": "شهادت امام رضا (ع)",
+      "month": 5,
+      "day": 12,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-05-20-75",
+      "title": "شهادت امام حسن عسکری (ع)",
+      "month": 5,
+      "day": 20,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-05-21-76",
+      "title": "آغاز امامت امام زمان (عج)",
+      "month": 5,
+      "day": 21,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": false,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-05-28-77",
+      "title": "روز جهانی عکاسی",
+      "month": 5,
+      "day": 28,
+      "category": "cultural",
+      "axis": "هنری",
+      "primaryDomain": "زیبایی‌شناختی و هنری",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: هنری | ساحت اصلی: زیبایی‌شناختی و هنری",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-05-29-78",
+      "title": "ولادت پیامبر اکرم (ص) و امام جعفر صادق (ع)",
+      "month": 5,
+      "day": 29,
+      "year": 1406,
+      "category": "religious",
+      "axis": "مذهبی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ],
+      "isHoliday": true,
+      "description": "محور: مذهبی | ساحت اصلی: اعتقادی، عبادی و اخلاقی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-06-01-79",
+      "title": "روز پزشک",
+      "month": 6,
+      "day": 1,
+      "category": "educational",
+      "axis": "علمی و سلامت",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: علمی و سلامت | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-06-05-80",
+      "title": "روز داروساز",
+      "month": 6,
+      "day": 5,
+      "category": "educational",
+      "axis": "علمی و سلامت",
+      "primaryDomain": "علمی و فناورانه",
+      "relatedDomains": [
+        "زیستی و بدنی",
+        "اقتصادی و حرفه‌ای"
+      ],
+      "isHoliday": false,
+      "description": "محور: علمی و سلامت | ساحت اصلی: علمی و فناورانه",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-06-12-81",
+      "title": "روز مددکار اجتماعی",
+      "month": 6,
+      "day": 12,
+      "category": "cultural",
+      "axis": "اجتماعی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیستی و بدنی"
+      ],
+      "isHoliday": false,
+      "description": "محور: اجتماعی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-06-21-82",
+      "title": "روز سینمای ایران",
+      "month": 6,
+      "day": 21,
+      "category": "cultural",
+      "axis": "هنری",
+      "primaryDomain": "زیبایی‌شناختی و هنری",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: هنری | ساحت اصلی: زیبایی‌شناختی و هنری",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-06-26-83",
+      "title": "روز اورژانس و فوریت‌های پزشکی",
+      "month": 6,
+      "day": 26,
+      "category": "educational",
+      "axis": "سلامت",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: سلامت | ساحت اصلی: زیستی و بدنی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-06-27-84",
+      "title": "روز شعر و ادب فارسی",
+      "month": 6,
+      "day": 27,
+      "category": "cultural",
+      "axis": "فرهنگی",
+      "primaryDomain": "زیبایی‌شناختی و هنری",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "اجتماعی و سیاسی"
+      ],
+      "isHoliday": false,
+      "description": "محور: فرهنگی | ساحت اصلی: زیبایی‌شناختی و هنری",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-06-30-85",
+      "title": "روز جهانی صلح",
+      "month": 6,
+      "day": 30,
+      "category": "cultural",
+      "axis": "اجتماعی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیستی و بدنی"
+      ],
+      "isHoliday": false,
+      "description": "محور: اجتماعی | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    },
+    {
+      "id": "cal-1406-06-31-86",
+      "title": "آغاز هفته دفاع مقدس",
+      "month": 6,
+      "day": 31,
+      "category": "national",
+      "axis": "دفاع مقدس",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیستی و بدنی"
+      ],
+      "isHoliday": false,
+      "description": "محور: دفاع مقدس | ساحت اصلی: اجتماعی و سیاسی",
+      "suggestedActivities": []
+    }
+  ],
+  "periods": [
+    {
+      "id": "prd-1",
+      "rangeLabel": "۳ تا ۹ مهر",
+      "startMonth": 7,
+      "startDay": 3,
+      "endMonth": 7,
+      "endDay": 9,
+      "title": "هفته دفاع مقدس",
+      "axis": "دفاع مقدس و ایثار",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیستی و بدنی"
+      ]
+    },
+    {
+      "id": "prd-2",
+      "rangeLabel": "۲۴ تا ۳۰ مهر",
+      "startMonth": 7,
+      "startDay": 24,
+      "endMonth": 7,
+      "endDay": 30,
+      "title": "هفته تربیت بدنی و ورزش",
+      "axis": "ورزش و سلامت",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "اخلاقی"
+      ]
+    },
+    {
+      "id": "prd-3",
+      "rangeLabel": "۲۴ مهر تا ۱ آبان",
+      "startMonth": 7,
+      "startDay": 24,
+      "endMonth": 8,
+      "endDay": 1,
+      "title": "هفته سلامت روان",
+      "axis": "سلامت روان و اجتماعی",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ]
+    },
+    {
+      "id": "prd-4",
+      "rangeLabel": "۲۰ تا ۲۶ آبان",
+      "startMonth": 8,
+      "startDay": 20,
+      "endMonth": 8,
+      "endDay": 26,
+      "title": "هفته کتاب و کتابخوانی",
+      "axis": "مطالعه و فرهنگ",
+      "primaryDomain": "علمی و فناورانه",
+      "relatedDomains": [
+        "زیبایی‌شناختی و هنری",
+        "اجتماعی و سیاسی"
+      ]
+    },
+    {
+      "id": "prd-5",
+      "rangeLabel": "اول آذر",
+      "startMonth": 9,
+      "startDay": 1,
+      "endMonth": 9,
+      "endDay": 7,
+      "title": "هفته بسیج",
+      "axis": "ایثار و خدمت",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ]
+    },
+    {
+      "id": "prd-6",
+      "rangeLabel": "۱۰ تا ۱۶ آذر",
+      "startMonth": 9,
+      "startDay": 10,
+      "endMonth": 9,
+      "endDay": 16,
+      "title": "هفته پژوهش و فناوری",
+      "axis": "پژوهش و علم",
+      "primaryDomain": "علمی و فناورانه",
+      "relatedDomains": [
+        "اقتصادی و حرفه‌ای",
+        "اجتماعی و سیاسی"
+      ]
+    },
+    {
+      "id": "prd-7",
+      "rangeLabel": "۱۶ تا ۲۲ آذر",
+      "startMonth": 9,
+      "startDay": 16,
+      "endMonth": 9,
+      "endDay": 22,
+      "title": "هفته وحدت حوزه و دانشگاه",
+      "axis": "علم و جامعه",
+      "primaryDomain": "علمی و فناورانه",
+      "relatedDomains": [
+        "اجتماعی و سیاسی"
+      ]
+    },
+    {
+      "id": "prd-8",
+      "rangeLabel": "۲۵ تا ۳۰ آذر",
+      "startMonth": 9,
+      "startDay": 25,
+      "endMonth": 9,
+      "endDay": 30,
+      "title": "هفته حمل‌ونقل",
+      "axis": "ایمنی و مسئولیت اجتماعی",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی"
+      ]
+    },
+    {
+      "id": "prd-9",
+      "rangeLabel": "۲۴ تا ۳۰ دی",
+      "startMonth": 10,
+      "startDay": 24,
+      "endMonth": 10,
+      "endDay": 30,
+      "title": "هفته شوراهای آموزش و پرورش",
+      "axis": "مشارکت اجتماعی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اقتصادی و حرفه‌ای"
+      ]
+    },
+    {
+      "id": "prd-10",
+      "rangeLabel": "۱۲ تا ۱۸ بهمن",
+      "startMonth": 11,
+      "startDay": 12,
+      "endMonth": 11,
+      "endDay": 22,
+      "title": "دهه فجر",
+      "axis": "انقلاب اسلامی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "زیبایی‌شناختی و هنری"
+      ]
+    },
+    {
+      "id": "prd-11",
+      "rangeLabel": "۸ تا ۱۴ اسفند",
+      "startMonth": 12,
+      "startDay": 8,
+      "endMonth": 12,
+      "endDay": 14,
+      "title": "هفته امور تربیتی و تربیت اسلامی",
+      "axis": "پرورشی و تربیتی",
+      "primaryDomain": "اعتقادی، عبادی و اخلاقی",
+      "relatedDomains": [
+        "اجتماعی و سیاسی",
+        "زیبایی‌شناختی و هنری"
+      ]
+    },
+    {
+      "id": "prd-12",
+      "rangeLabel": "۱۵ تا ۲۱ اسفند",
+      "startMonth": 12,
+      "startDay": 15,
+      "endMonth": 12,
+      "endDay": 21,
+      "title": "هفته منابع طبیعی",
+      "axis": "محیط‌زیست",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ]
+    },
+    {
+      "id": "prd-13",
+      "rangeLabel": "هفته آخر فروردین",
+      "startMonth": 1,
+      "startDay": 25,
+      "endMonth": 1,
+      "endDay": 31,
+      "title": "هفته سلامت",
+      "axis": "سلامت",
+      "primaryDomain": "زیستی و بدنی",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ]
+    },
+    {
+      "id": "prd-14",
+      "rangeLabel": "هفته اول اردیبهشت",
+      "startMonth": 2,
+      "startDay": 1,
+      "endMonth": 2,
+      "endDay": 7,
+      "title": "هفته مشاغل",
+      "axis": "شغل و آینده",
+      "primaryDomain": "اقتصادی و حرفه‌ای",
+      "relatedDomains": [
+        "علمی و فناورانه",
+        "اجتماعی و سیاسی"
+      ]
+    },
+    {
+      "id": "prd-15",
+      "rangeLabel": "هفته معلم",
+      "startMonth": 2,
+      "startDay": 12,
+      "endMonth": 2,
+      "endDay": 18,
+      "title": "هفته بزرگداشت مقام معلم",
+      "axis": "تعلیم و تربیت",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی",
+        "علمی و فناورانه"
+      ]
+    },
+    {
+      "id": "prd-16",
+      "rangeLabel": "هفته اول تیر",
+      "startMonth": 4,
+      "startDay": 1,
+      "endMonth": 4,
+      "endDay": 7,
+      "title": "هفته قوه قضائیه",
+      "axis": "قانون و مسئولیت اجتماعی",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اعتقادی",
+        "عبادی و اخلاقی"
+      ]
+    },
+    {
+      "id": "prd-17",
+      "rangeLabel": "هفته اول شهریور",
+      "startMonth": 6,
+      "startDay": 1,
+      "endMonth": 6,
+      "endDay": 7,
+      "title": "هفته دولت",
+      "axis": "خدمت و مسئولیت",
+      "primaryDomain": "اجتماعی و سیاسی",
+      "relatedDomains": [
+        "اقتصادی و حرفه‌ای"
       ]
     }
   ]

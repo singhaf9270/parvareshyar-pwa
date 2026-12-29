@@ -7,13 +7,21 @@ import type {
   BudgetTransaction,
   CampTrip,
   Classroom,
+  CouncilPlanItem,
   CustomOccasion,
+  GoodDeedEntry,
+  HonorWallEntry,
+  LeaguePointRecord,
+  MinistryPriorityItem,
+  MorningScheduleDay,
   OccasionBase,
   OccasionOverride,
+  OccasionPeriod,
   PrayerRecord,
   ProgramTemplate,
   Student,
   StudentGroup,
+  StudentRoleAssignment,
   Tournament,
 } from '../types';
 
@@ -25,6 +33,7 @@ export interface KVEntry {
 export class ParvareshYarDB extends Dexie {
   settings!: Table<AppSettings, string>;
   baseOccasions!: Table<OccasionBase, string>;
+  occasionPeriods!: Table<OccasionPeriod, string>;
   occasionOverrides!: Table<OccasionOverride, string>;
   customOccasions!: Table<CustomOccasion, string>;
   classrooms!: Table<Classroom, string>;
@@ -38,6 +47,13 @@ export class ParvareshYarDB extends Dexie {
   templates!: Table<ProgramTemplate, string>;
   budget!: Table<BudgetTransaction, string>;
   archiveDocs!: Table<ArchiveDocument, string>;
+  ministryPriorities!: Table<MinistryPriorityItem, string>;
+  councilPlan!: Table<CouncilPlanItem, string>;
+  morningSchedule!: Table<MorningScheduleDay, string>;
+  leaguePoints!: Table<LeaguePointRecord, string>;
+  studentRoles!: Table<StudentRoleAssignment, string>;
+  goodDeeds!: Table<GoodDeedEntry, string>;
+  honorWall!: Table<HonorWallEntry, string>;
   kvStore!: Table<KVEntry, string>;
 
   constructor() {
@@ -61,6 +77,33 @@ export class ParvareshYarDB extends Dexie {
       archiveDocs: 'id, date, category',
       kvStore: 'key',
     });
+
+    this.version(2).stores({
+      settings: 'id',
+      baseOccasions: 'id, month, day, year, category, primaryDomain',
+      occasionPeriods: 'id, startMonth, endMonth, primaryDomain',
+      occasionOverrides: 'id',
+      customOccasions: 'id, month, day, year, category',
+      classrooms: 'id, name, grade',
+      students: 'id, fullName, classId',
+      studentGroups: 'id, name, type',
+      activities: 'id, date, status, category, priority, primaryDomain, occasionId',
+      tournaments: 'id, status, category, format, startDate',
+      camps: 'id, date, status',
+      prayerRecords: 'id, date',
+      awards: 'id, date, studentId, category',
+      templates: 'id, category',
+      budget: 'id, date, type, category, relatedActivityId',
+      archiveDocs: 'id, date, category',
+      ministryPriorities: 'id, area, status',
+      councilPlan: 'id, monthNumber, done',
+      morningSchedule: 'id, weekdayIndex',
+      leaguePoints: 'id, classId, monthKey, date',
+      studentRoles: 'id, active, monthLabel, studentId',
+      goodDeeds: 'id, date, readInMorning',
+      honorWall: 'id, date, badgeTitle, studentId',
+      kvStore: 'key',
+    });
   }
 }
 
@@ -68,14 +111,14 @@ export const db = new ParvareshYarDB();
 
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'default',
-  schoolName: 'دبیرستان نمونه فرهنگیان',
+  schoolName: 'دبستان رازی',
   deputyName: 'معاون پرورشی مدرسه',
   principalName: 'مدیریت محترم آموزشگاه',
   academicYear: '۱۴۰۵-۱۴۰۶',
-  schoolType: 'متوسطه دوره اول',
+  schoolType: 'ابتدایی',
   theme: 'light',
   autoSyncOnChange: false,
-  occasionsBankVersion: '1405.1.0',
+  occasionsBankVersion: '1405-1406.2.0',
   backupReminderDays: 7,
   initialized: false,
 };
