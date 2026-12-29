@@ -104,6 +104,35 @@ export class ParvareshYarDB extends Dexie {
       honorWall: 'id, date, badgeTitle, studentId',
       kvStore: 'key',
     });
+
+    // Version 3: add the indexes used by the modules' createdAt sorting queries.
+    // Dexie needs a new database version so existing installations receive these indexes.
+    this.version(3).stores({
+      settings: 'id',
+      baseOccasions: 'id, month, day, year, category, primaryDomain',
+      occasionPeriods: 'id, startMonth, endMonth, primaryDomain',
+      occasionOverrides: 'id',
+      customOccasions: 'id, month, day, year, category',
+      classrooms: 'id, name, grade',
+      students: 'id, fullName, classId',
+      studentGroups: 'id, name, type',
+      activities: 'id, date, status, category, priority, primaryDomain, occasionId',
+      tournaments: 'id, status, category, format, startDate, createdAt',
+      camps: 'id, date, status',
+      prayerRecords: 'id, date',
+      awards: 'id, date, studentId, category, createdAt',
+      templates: 'id, category',
+      budget: 'id, date, type, category, relatedActivityId',
+      archiveDocs: 'id, date, category, createdAt',
+      ministryPriorities: 'id, area, status',
+      councilPlan: 'id, monthNumber, done',
+      morningSchedule: 'id, weekdayIndex',
+      leaguePoints: 'id, classId, monthKey, date',
+      studentRoles: 'id, active, monthLabel, studentId',
+      goodDeeds: 'id, date, readInMorning',
+      honorWall: 'id, date, badgeTitle, studentId',
+      kvStore: 'key',
+    });
   }
 }
 
