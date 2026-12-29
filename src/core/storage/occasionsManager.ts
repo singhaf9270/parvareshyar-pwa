@@ -18,7 +18,7 @@ export async function syncOccasionsBankFromPublic(): Promise<{
 }> {
   const existingCount = await db.baseOccasions.count();
   try {
-    const res = await fetch('/data/occasions-bank.json', { cache: 'no-cache' });
+    const res = await fetch(`${import.meta.env.BASE_URL}data/occasions-bank.json`, { cache: 'no-cache' });
     if (!res.ok) throw new Error('Bank fetch failed');
     const bank: OccasionBankFile = await res.json();
     if (!Array.isArray(bank.occasions)) throw new Error('Invalid occasions bank format');
