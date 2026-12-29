@@ -196,12 +196,32 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
     });
   };
 
-  const occasionRecommendations = useMemo(() => upcomingOccasions.flatMap((occasion) =>
-    (occasion.suggestedActivities || []).map((suggestedTitle) => ({
-      title: suggestedTitle, occasionId: occasion.id, occasionTitle: occasion.title,
-      date: occasion.dateIso, daysAway: occasion.daysAway, primaryDomain: occasion.primaryDomain || EDUCATIONAL_DOMAINS[0],
-    }))
-  ).filter((item, index, all) => all.findIndex((other) => normalizeActivityTitle(other.title) === normalizeActivityTitle(item.title)) === index).slice(0, 8), [upcomingOccasions]);
+  const occasionRecommendations = useMemo(() => {
+    const recommendations = upcomingOccasions.flatMap((occasion) => {
+      const domain = occasion.primaryDomain || EDUCATIONAL_DOMAINS[0];
+      const occasionTitles = occasion.suggestedActivities?.filter(Boolean) ?? [];
+      // The current occasions bank often has empty suggestedActivities arrays.
+      // In that case, derive practical suggestions from the activity catalog
+      // using the occasion's educational domain instead of hiding the feature.
+      const titles = occasionTitles.length > 0
+        ? occasionTitles
+        : ACTIVITIES_CATALOG.filter((item) => item.primaryDomain === domain).slice(0, 2).map((item) => item.title);
+      return titles.map((suggestedTitle) => ({
+        title: suggestedTitle, occasionId: occasion.id, occasionTitle: occasion.title,
+        date: occasion.dateIso, daysAway: occasion.daysAway, primaryDomain: domain,
+      }));
+    });
+    const unique = recommendations.filter((item, index, all) =>
+      all.findIndex((other) => normalizeActivityTitle(other.title) === normalizeActivityTitle(item.title)) === index
+    );
+    // Keep the panel useful even when the calendar has no upcoming occasion
+    // in the 45-day window.
+    if (unique.length > 0) return unique.slice(0, 8);
+    return ACTIVITIES_CATALOG.slice(0, 8).map((item) => ({
+      title: item.title, occasionId: '', occasionTitle: 'پیشنهاد از بانک فعالیت‌ها',
+      date: getTodayJalaliString(), daysAway: 0, primaryDomain: item.primaryDomain,
+    }));
+  }, [upcomingOccasions]);
 
   const catalogSuggestions = useMemo(() => {
     if (!catalogSearch.trim()) return [];
@@ -366,9 +386,8 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
   return (
     <div className="space-y-5">
       {/* Smart suggestions and completed history */}
-      {(occasionRecommendations.length > 0 || completedHistory.length > 0) && (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          {occasionRecommendations.length > 0 && <section className="glass-card p-4 space-y-3">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <section className="glass-card p-4 space-y-3">
             <div className="flex items-center gap-2"><Sparkles className="w-5 h-5 text-amber-500" /><div>
               <h2 className="font-bold text-sm">پیشنهادهای هوشمند این روزها</h2><p className="text-[11px] text-slate-500">بر اساس مناسبت‌های تقویم مدرسه در ۴۵ روز آینده</p>
             </div></div>
@@ -380,19 +399,18 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
                   <button onClick={() => { openNew(); setTitle(item.title); setPrimaryDomain(EDUCATIONAL_DOMAINS.includes(item.primaryDomain as never) ? item.primaryDomain : EDUCATIONAL_DOMAINS[0]); setOccasionId(item.occasionId); setDate(item.date); }} className="btn-secondary text-[10px] shrink-0">افزودن</button>}
               </div>;
             })}</div>
-          </section>}
-          {completedHistory.length > 0 && <section className="glass-card p-4 space-y-3">
+          </section>
+          <section className="glass-card p-4 space-y-3">
             <div className="flex items-center gap-2"><History className="w-5 h-5 text-emerald-600" /><div>
               <h2 className="font-bold text-sm">فعالیت‌هایی که قبلاً انجام شده‌اند</h2><p className="text-[11px] text-slate-500">شامل فعالیت‌ها، مسابقات و اردوهای ثبت‌شده</p>
             </div></div>
-            <div className="space-y-1.5 max-h-52 overflow-y-auto">{completedHistory.slice(0, 12).map((item) =>
+            <div className="space-y-1.5 max-h-52 overflow-y-auto">{completedHistory.length === 0 ? <p className="text-xs text-slate-500 py-2">هنوز فعالیت تکمیل‌شده‌ای در سوابق ثبت نشده است. با تغییر وضعیت فعالیت، مسابقه یا اردو به «انجام‌شده»، اینجا نمایش داده می‌شود.</p> : completedHistory.slice(0, 12).map((item) => {
               <div key={`${item.kind}-${item.id}`} className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
                 <span className="truncate">{item.title}</span><span className="text-[10px] text-emerald-700 dark:text-emerald-400 shrink-0">{item.kind} · انجام‌شده</span>
               </div>
-            )}</div>
-          </section>}
+            )})}</div>
+          </section>
         </div>
-      )}
 
       {/* Toolbar */}
       <div className="glass-card p-4 flex flex-wrap items-center justify-between gap-3">
