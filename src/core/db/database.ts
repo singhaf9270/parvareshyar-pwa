@@ -1,0 +1,119 @@
+import Dexie, { type Table } from 'dexie';
+import type {
+  Activity,
+  AppSettings,
+  ArchiveDocument,
+  AwardRecord,
+  BudgetTransaction,
+  CampTrip,
+  Classroom,
+  CustomOccasion,
+  OccasionBase,
+  OccasionOverride,
+  PrayerRecord,
+  ProgramTemplate,
+  Student,
+  StudentGroup,
+  Tournament,
+} from '../types';
+
+export interface KVEntry {
+  key: string;
+  value: unknown;
+}
+
+export class ParvareshYarDB extends Dexie {
+  settings!: Table<AppSettings, string>;
+  baseOccasions!: Table<OccasionBase, string>;
+  occasionOverrides!: Table<OccasionOverride, string>;
+  customOccasions!: Table<CustomOccasion, string>;
+  classrooms!: Table<Classroom, string>;
+  students!: Table<Student, string>;
+  studentGroups!: Table<StudentGroup, string>;
+  activities!: Table<Activity, string>;
+  tournaments!: Table<Tournament, string>;
+  camps!: Table<CampTrip, string>;
+  prayerRecords!: Table<PrayerRecord, string>;
+  awards!: Table<AwardRecord, string>;
+  templates!: Table<ProgramTemplate, string>;
+  budget!: Table<BudgetTransaction, string>;
+  archiveDocs!: Table<ArchiveDocument, string>;
+  kvStore!: Table<KVEntry, string>;
+
+  constructor() {
+    super('ParvareshYarOfflineDB');
+
+    this.version(1).stores({
+      settings: 'id',
+      baseOccasions: 'id, month, day, category',
+      occasionOverrides: 'id',
+      customOccasions: 'id, month, day, year, category',
+      classrooms: 'id, name, grade',
+      students: 'id, fullName, classId',
+      studentGroups: 'id, name, type',
+      activities: 'id, date, status, category, priority, occasionId',
+      tournaments: 'id, status, category, format, startDate',
+      camps: 'id, date, status',
+      prayerRecords: 'id, date',
+      awards: 'id, date, studentId, category',
+      templates: 'id, category',
+      budget: 'id, date, type, category, relatedActivityId',
+      archiveDocs: 'id, date, category',
+      kvStore: 'key',
+    });
+  }
+}
+
+export const db = new ParvareshYarDB();
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  id: 'default',
+  schoolName: 'دبیرستان نمونه فرهنگیان',
+  deputyName: 'معاون پرورشی مدرسه',
+  principalName: 'مدیریت محترم آموزشگاه',
+  academicYear: '۱۴۰۵-۱۴۰۶',
+  schoolType: 'متوسطه دوره اول',
+  theme: 'light',
+  autoSyncOnChange: false,
+  occasionsBankVersion: '1405.1.0',
+  backupReminderDays: 7,
+  initialized: false,
+};
+
+export async function getOrCreateSettings(): Promise<AppSettings> {
+  const existing = await db.settings.get('default');
+  if (existing) return existing;
+  await db.settings.put(DEFAULT_SETTINGS);
+  return DEFAULT_SETTINGS;
+}
+
+export async function requestPersistentStorage(): Promise<{
+  supported: boolean;
+  persisted: boolean;
+  usageMB: number;
+  quotaMB: number;
+}> {
+  if (!navigator.storage) {
+    return { supported: false, persisted: false, usageMB: 0, quotaMB: 0 };
+  }
+  let persisted = false;
+  try {
+    persisted = (await navigator.storage.persisted?.()) ?? false;
+    if (!persisted && navigator.storage.persist) {
+      persisted = await navigator.storage.persist();
+    }
+  } catch {
+    persisted = false;
+  }
+
+  let usageMB = 0;
+  let quotaMB = 0;
+  try {
+    const estimate = await navigator.storage.estimate?.();
+    if (estimate?.usage) usageMB = Number((estimate.usage / (1024 * 1024)).toFixed(2));
+    if (estimate?.quota) quotaMB = Number((estimate.quota / (1024 * 1024)).toFixed(1));
+  } catch {
+    // ignore estimate failure
+  }
+  return { supported: true, persisted, usageMB, quotaMB };
+}

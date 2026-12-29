@@ -1,0 +1,235 @@
+import { db, getOrCreateSettings } from '../db/database';
+import { getTodayJalaliString } from '../jalali/jalali';
+import type { BackupPayload } from '../types';
+
+export const CURRENT_SCHEMA_VERSION = 1;
+
+async function computeChecksum(text: string): Promise<string> {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const encoded = new TextEncoder().encode(text);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', encoded);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Deterministic fallback hash when Web Crypto is unavailable (e.g. non-HTTPS LAN)
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `fnv1a-${(h >>> 0).toString(16)}`;
+}
+
+export async function createBackupPayload(): Promise<BackupPayload> {
+  const [
+    settings,
+    baseOccasions,
+    occasionOverrides,
+    customOccasions,
+    classrooms,
+    students,
+    studentGroups,
+    activities,
+    tournaments,
+    camps,
+    prayerRecords,
+    awards,
+    templates,
+    budget,
+    archiveDocs,
+  ] = await Promise.all([
+    db.settings.toArray(),
+    db.baseOccasions.toArray(),
+    db.occasionOverrides.toArray(),
+    db.customOccasions.toArray(),
+    db.classrooms.toArray(),
+    db.students.toArray(),
+    db.studentGroups.toArray(),
+    db.activities.toArray(),
+    db.tournaments.toArray(),
+    db.camps.toArray(),
+    db.prayerRecords.toArray(),
+    db.awards.toArray(),
+    db.templates.toArray(),
+    db.budget.toArray(),
+    db.archiveDocs.toArray(),
+  ]);
+
+  const data = {
+    settings,
+    baseOccasions,
+    occasionOverrides,
+    customOccasions,
+    classrooms,
+    students,
+    studentGroups,
+    activities,
+    tournaments,
+    camps,
+    prayerRecords,
+    awards,
+    templates,
+    budget,
+    archiveDocs,
+  };
+
+  const counts: Record<string, number> = {
+    students: students.length,
+    classrooms: classrooms.length,
+    activities: activities.length,
+    tournaments: tournaments.length,
+    camps: camps.length,
+    prayerRecords: prayerRecords.length,
+    awards: awards.length,
+    budget: budget.length,
+    archiveDocs: archiveDocs.length,
+    customOccasions: customOccasions.length,
+  };
+
+  const serializedData = JSON.stringify(data);
+  const checksum = await computeChecksum(serializedData);
+
+  return {
+    app: 'parvareshyar',
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    jalaliDate: getTodayJalaliString(),
+    checksum,
+    counts,
+    data,
+  };
+}
+
+export async function exportBackupToDownload(): Promise<{ fileName: string; sizeKB: number }> {
+  const payload = await createBackupPayload();
+  const jsonText = JSON.stringify(payload, null, 2);
+  const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+  const safeDate = payload.jalaliDate.replace(/\//g, '-');
+  const fileName = `parvareshyar-backup-${safeDate}.json`;
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  const settings = await getOrCreateSettings();
+  await db.settings.put({ ...settings, lastBackupAt: payload.exportedAt });
+
+  return { fileName, sizeKB: Math.round((blob.size / 1024) * 10) / 10 };
+}
+
+export interface BackupValidationResult {
+  valid: boolean;
+  checksumMatched: boolean;
+  error?: string;
+  payload?: BackupPayload;
+}
+
+export async function validateBackupFile(rawText: string): Promise<BackupValidationResult> {
+  try {
+    const parsed = JSON.parse(rawText) as BackupPayload;
+    if (!parsed || parsed.app !== 'parvareshyar' || !parsed.data) {
+      return {
+        valid: false,
+        checksumMatched: false,
+        error: 'این فایل مربوط به سامانه پرورشیار نیست یا ساختار آن آسیب دیده است.',
+      };
+    }
+
+    const expectedChecksum = await computeChecksum(JSON.stringify(parsed.data));
+    const checksumMatched = !parsed.checksum || parsed.checksum === expectedChecksum;
+
+    return {
+      valid: true,
+      checksumMatched,
+      payload: parsed,
+    };
+  } catch {
+    return {
+      valid: false,
+      checksumMatched: false,
+      error: 'قالب JSON فایل پشتیبان نامعتبر است.',
+    };
+  }
+}
+
+export async function restoreFromBackupPayload(
+  payload: BackupPayload,
+  createSafetySnapshotFirst = true
+): Promise<void> {
+  if (createSafetySnapshotFirst) {
+    const currentSnapshot = await createBackupPayload();
+    await db.kvStore.put({
+      key: 'pre_restore_safety_snapshot',
+      value: currentSnapshot,
+    });
+  }
+
+  const d = payload.data;
+  await db.transaction(
+    'rw',
+    [
+      db.settings,
+      db.baseOccasions,
+      db.occasionOverrides,
+      db.customOccasions,
+      db.classrooms,
+      db.students,
+      db.studentGroups,
+      db.activities,
+      db.tournaments,
+      db.camps,
+      db.prayerRecords,
+      db.awards,
+      db.templates,
+      db.budget,
+      db.archiveDocs,
+    ],
+    async () => {
+      await Promise.all([
+        db.settings.clear(),
+        db.baseOccasions.clear(),
+        db.occasionOverrides.clear(),
+        db.customOccasions.clear(),
+        db.classrooms.clear(),
+        db.students.clear(),
+        db.studentGroups.clear(),
+        db.activities.clear(),
+        db.tournaments.clear(),
+        db.camps.clear(),
+        db.prayerRecords.clear(),
+        db.awards.clear(),
+        db.templates.clear(),
+        db.budget.clear(),
+        db.archiveDocs.clear(),
+      ]);
+
+      if (d.settings?.length) await db.settings.bulkPut(d.settings);
+      if (d.baseOccasions?.length) await db.baseOccasions.bulkPut(d.baseOccasions);
+      if (d.occasionOverrides?.length) await db.occasionOverrides.bulkPut(d.occasionOverrides);
+      if (d.customOccasions?.length) await db.customOccasions.bulkPut(d.customOccasions);
+      if (d.classrooms?.length) await db.classrooms.bulkPut(d.classrooms);
+      if (d.students?.length) await db.students.bulkPut(d.students);
+      if (d.studentGroups?.length) await db.studentGroups.bulkPut(d.studentGroups);
+      if (d.activities?.length) await db.activities.bulkPut(d.activities);
+      if (d.tournaments?.length) await db.tournaments.bulkPut(d.tournaments);
+      if (d.camps?.length) await db.camps.bulkPut(d.camps);
+      if (d.prayerRecords?.length) await db.prayerRecords.bulkPut(d.prayerRecords);
+      if (d.awards?.length) await db.awards.bulkPut(d.awards);
+      if (d.templates?.length) await db.templates.bulkPut(d.templates);
+      if (d.budget?.length) await db.budget.bulkPut(d.budget);
+      if (d.archiveDocs?.length) await db.archiveDocs.bulkPut(d.archiveDocs);
+    }
+  );
+}
+
+export async function restorePreRestoreSafetySnapshot(): Promise<boolean> {
+  const entry = await db.kvStore.get('pre_restore_safety_snapshot');
+  if (!entry?.value) return false;
+  await restoreFromBackupPayload(entry.value as BackupPayload, false);
+  return true;
+}

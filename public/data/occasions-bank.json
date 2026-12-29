@@ -1,0 +1,616 @@
+{
+  "bankVersion": "1405.1.0",
+  "updatedAt": "1405/01/01",
+  "description": "بانک جامع مناسبت‌های ملی، مذهبی، فرهنگی و آموزشی سال تحصیلی مدارس ایران (قابل به‌روزرسانی مستقل بدون حذف تغییرات کاربر)",
+  "occasions": [
+    {
+      "id": "sh-01-01",
+      "title": "آغاز سال نو و عید نوروز",
+      "month": 1,
+      "day": 1,
+      "category": "national",
+      "isHoliday": true,
+      "description": "جشن باستانی نوروز و آغاز فصل بهار",
+      "suggestedActivities": [
+        "پویش عیدانه و کتاب‌خوانی نوروزی",
+        "مسابقه عکاسی بهار"
+      ]
+    },
+    {
+      "id": "sh-01-12",
+      "title": "روز جمهوری اسلامی ایران",
+      "month": 1,
+      "day": 12,
+      "category": "national",
+      "isHoliday": true,
+      "description": "سالروز استقرار نظام جمهوری اسلامی ایران",
+      "suggestedActivities": [
+        "مراسم صبحگاه ویژه",
+        "مسابقه روزنامه‌دیواری"
+      ]
+    },
+    {
+      "id": "sh-01-13",
+      "title": "روز طبیعت",
+      "month": 1,
+      "day": 13,
+      "category": "cultural",
+      "isHoliday": true,
+      "description": "پاسداشت محیط زیست و طبیعت",
+      "suggestedActivities": [
+        "پویش محیط زیست پاک",
+        "کاشت نهال در حیاط مدرسه"
+      ]
+    },
+    {
+      "id": "sh-01-20",
+      "title": "روز ملی فناوری هسته‌ای",
+      "month": 1,
+      "day": 20,
+      "category": "educational",
+      "isHoliday": false,
+      "description": "گرامیداشت دستاوردهای علمی و فناوری دانشمندان ایرانی",
+      "suggestedActivities": [
+        "نمایشگاه علمی دانش‌آموزی",
+        "سخنرانی ترویج علم"
+      ]
+    },
+    {
+      "id": "sh-01-25",
+      "title": "روز بزرگداشت عطار نیشابوری",
+      "month": 1,
+      "day": 25,
+      "category": "cultural",
+      "isHoliday": false,
+      "description": "بزرگداشت شاعر و عارف نامدار ایرانی",
+      "suggestedActivities": [
+        "محفل شعرخوانی و داستان‌خوانی منطق‌الطیر"
+      ]
+    },
+    {
+      "id": "sh-02-01",
+      "title": "روز بزرگداشت سعدی",
+      "month": 2,
+      "day": 1,
+      "category": "cultural",
+      "isHoliday": false,
+      "description": "گرامیداشت استاد سخن شیخ مصلح‌الدین سعدی شیرازی",
+      "suggestedActivities": [
+        "مسابقه حفظ و قرائت حکایات گلستان",
+        "مشاعره دانش‌آموزی"
+      ]
+    },
+    {
+      "id": "sh-02-03",
+      "title": "روز بزرگداشت شیخ بهایی",
+      "month": 2,
+      "day": 3,
+      "category": "educational",
+      "isHoliday": false,
+      "description": "روز معمار و دانشمند جامع‌الاطراف ایرانی",
+      "suggestedActivities": [
+        "معرفی مفاخر علمی در صبحگاه"
+      ]
+    },
+    {
+      "id": "sh-02-10",
+      "title": "روز ملی خلیج فارس",
+      "month": 2,
+      "day": 10,
+      "category": "national",
+      "isHoliday": false,
+      "description": "پاسداشت نام و هویت تاریخی خلیج فارس",
+      "suggestedActivities": [
+        "نمایشگاه نقاشی و کاردستی خلیج فارس",
+        "مسابقه مقاله‌نویسی"
+      ]
+    },
+    {
+      "id": "sh-02-12",
+      "title": "روز معلم و هفته بزرگداشت مقام معلم",
+      "month": 2,
+      "day": 12,
+      "category": "educational",
+      "isHoliday": false,
+      "description": "سالروز شهادت استاد مطهری و تجلیل از معلمان",
+      "suggestedActivities": [
+        "جشن سپاس معلم با همکاری شورای دانش‌آموزی",
+        "توزیع کارت تبریک دست‌ساز",
+        "تقدیر از معلمان پیشکسوت"
+      ]
+    },
+    {
+      "id": "sh-02-25",
+      "title": "روز پاسداشت زبان فارسی و بزرگداشت فردوسی",
+      "month": 2,
+      "day": 25,
+      "category": "cultural",
+      "isHoliday": false,
+      "description": "گرامیداشت حکیم ابوالقاسم فردوسی و زبان فارسی",
+      "suggestedActivities": [
+        "جشنواره شاهنامه‌خوانی و نقالی",
+        "مسابقه خوشنویسی اشعار شاهنامه"
+      ]
+    },
+    {
+      "id": "sh-02-28",
+      "title": "روز بزرگداشت حکیم عمر خیام",
+      "month": 2,
+      "day": 28,
+      "category": "educational",
+      "isHoliday": false,
+      "description": "بزرگداشت ریاضی‌دان، منجم و شاعر ایرانی",
+      "suggestedActivities": [
+        "مسابقه معماهای ریاضی و نجوم"
+      ]
+    },
+    {
+      "id": "sh-03-03",
+      "title": "سالروز آزادسازی خرمشهر",
+      "month": 3,
+      "day": 3,
+      "category": "national",
+      "isHoliday": false,
+      "description": "روز مقاومت، ایثار و پیروزی",
+      "suggestedActivities": [
+        "مراسم صبحگاه ویژه و خاطره‌گویی",
+        "نمایشگاه عکس مقاومت"
+      ]
+    },
+    {
+      "id": "sh-03-14",
+      "title": "رحلت حضرت امام خمینی (ره)",
+      "month": 3,
+      "day": 14,
+      "category": "national",
+      "isHoliday": true,
+      "description": "سالروز ارتحال بنیان‌گذار جمهوری اسلامی ایران",
+      "suggestedActivities": [
+        "برنامه کتاب‌خوانی و آشنایی با اندیشه‌های انقلاب"
+      ]
+    },
+    {
+      "id": "sh-03-15",
+      "title": "قیام خونین ۱۵ خرداد",
+      "month": 3,
+      "day": 15,
+      "category": "national",
+      "isHoliday": true,
+      "description": "گرامیداشت قیام ۱۵ خرداد ۱۳۴۲",
+      "suggestedActivities": [
+        "پخش مستند تاریخی"
+      ]
+    },
+    {
+      "id": "sh-04-07",
+      "title": "روز قوه قضائیه و شهادت شهید بهشتی",
+      "month": 4,
+      "day": 7,
+      "category": "national",
+      "isHoliday": false,
+      "description": "گرامیداشت شهدای هفتم تیر",
+      "suggestedActivities": [
+        "اطلاع‌رسانی در کانال پرورشی تابستانه"
+      ]
+    },
+    {
+      "id": "sh-04-14",
+      "title": "روز قلم",
+      "month": 4,
+      "day": 14,
+      "category": "cultural",
+      "isHoliday": false,
+      "description": "تجلیل از نویسندگان و تشویق نویسندگی دانش‌آموزی",
+      "suggestedActivities": [
+        "فراخوان داستان کوتاه تابستانی"
+      ]
+    },
+    {
+      "id": "sh-05-01",
+      "title": "آغاز پایگاه‌های تابستانی و اوقات فراغت",
+      "month": 5,
+      "day": 1,
+      "category": "school",
+      "isHoliday": false,
+      "description": "شروع کلاس‌های مهارتی، ورزشی و قرآنی تابستان",
+      "suggestedActivities": [
+        "ثبت‌نام کارگاه‌های تابستانی",
+        "مسابقات فوتسال و شطرنج تابستانه"
+      ]
+    },
+    {
+      "id": "sh-06-01",
+      "title": "روز بزرگداشت ابوعلی سینا و روز پزشک",
+      "month": 6,
+      "day": 1,
+      "category": "educational",
+      "isHoliday": false,
+      "description": "بزرگداشت شیخ‌الرئیس ابن‌سینا",
+      "suggestedActivities": [
+        "پوستر معرفی زندگی‌نامه ابن‌سینا"
+      ]
+    },
+    {
+      "id": "sh-06-31",
+      "title": "آغاز هفته دفاع مقدس",
+      "month": 6,
+      "day": 31,
+      "category": "national",
+      "isHoliday": false,
+      "description": "گرامیداشت رشادت‌های رزمندگان دفاع مقدس",
+      "suggestedActivities": [
+        "نواختن زنگ ایثار و مقاومت",
+        "دعوت از راویان دفاع مقدس",
+        "برپایی نمایشگاه یاد یاران"
+      ]
+    },
+    {
+      "id": "sh-07-01",
+      "title": "جشن بازگشایی مدارس و آغاز سال تحصیلی",
+      "month": 7,
+      "day": 1,
+      "category": "school",
+      "isHoliday": false,
+      "description": "استقبال از دانش‌آموزان، زنگ مهر و مقاومت",
+      "suggestedActivities": [
+        "تزئین حیاط و ورودی مدرسه",
+        "عبور از زیر قرآن",
+        "اهدای هدیه نمادین به پایه اولی‌ها",
+        "سخنرانی آغاز سال"
+      ]
+    },
+    {
+      "id": "sh-07-08",
+      "title": "روز بزرگداشت مولوی",
+      "month": 7,
+      "day": 8,
+      "category": "cultural",
+      "isHoliday": false,
+      "description": "گرامیداشت مولانا جلال‌الدین محمد بلخی",
+      "suggestedActivities": [
+        "قرائت حکایت‌های مثنوی در صبحگاه"
+      ]
+    },
+    {
+      "id": "sh-07-13",
+      "title": "روز نیروی انتظامی",
+      "month": 7,
+      "day": 13,
+      "category": "national",
+      "isHoliday": false,
+      "description": "آموزش انضباط اجتماعی و فرهنگ ترافیک",
+      "suggestedActivities": [
+        "کارگاه آموزش ایمنی ترافیک و همیار پلیس"
+      ]
+    },
+    {
+      "id": "sh-07-16",
+      "title": "روز ملی کودک",
+      "month": 7,
+      "day": 16,
+      "category": "cultural",
+      "isHoliday": false,
+      "description": "هفته ملی کودک و نشاط دانش‌آموزی",
+      "suggestedActivities": [
+        "جشنواره بازی‌های بومی محلی",
+        "مسابقه نقاشی همگانی"
+      ]
+    },
+    {
+      "id": "sh-07-20",
+      "title": "روز بزرگداشت حافظ",
+      "month": 7,
+      "day": 20,
+      "category": "cultural",
+      "isHoliday": false,
+      "description": "بزرگداشت لسان‌الغیب حافظ شیرازی",
+      "suggestedActivities": [
+        "محفل حافظ‌خوانی و مسابقه خطاطی"
+      ]
+    },
+    {
+      "id": "sh-07-24",
+      "title": "روز پیوند اولیا و مربیان",
+      "month": 7,
+      "day": 24,
+      "category": "school",
+      "isHoliday": false,
+      "description": "هفته پیوند و انتخابات انجمن اولیا و مربیان",
+      "suggestedActivities": [
+        "برگزاری مجمع عمومی اولیا",
+        "کارگاه مهارت‌های فرزندپروری"
+      ]
+    },
+    {
+      "id": "sh-07-26",
+      "title": "روز تربیت بدنی و ورزش",
+      "month": 7,
+      "day": 26,
+      "category": "school",
+      "isHoliday": false,
+      "description": "آغاز المپیاد ورزشی درون‌مدرسه‌ای",
+      "suggestedActivities": [
+        "افتتاحیه المپیاد ورزشی درون‌مدرسه‌ای",
+        "مسابقات طناب‌کشی، تنیس روی میز و فوتسال"
+      ]
+    },
+    {
+      "id": "sh-08-03",
+      "title": "انتخابات شوراهای دانش‌آموزی",
+      "month": 8,
+      "day": 3,
+      "category": "school",
+      "isHoliday": false,
+      "description": "تمرین مردم‌سالاری و مشارکت دانش‌آموزان در اداره مدرسه",
+      "suggestedActivities": [
+        "ثبت‌نام نامزدها و تبلیغات سالم",
+        "برگزاری صندوق رأی و شمارش آرا",
+        "اعلام نتایج و صدور احکام شورا"
+      ]
+    },
+    {
+      "id": "sh-08-08",
+      "title": "روز نوجوان و بسیج دانش‌آموزی",
+      "month": 8,
+      "day": 8,
+      "category": "school",
+      "isHoliday": false,
+      "description": "سالروز شهادت شهید محمدحسین فهمیده",
+      "suggestedActivities": [
+        "صبحگاه ویژه هفته بسیج دانش‌آموزی",
+        "مسابقه کتاب‌خوانی و وصیت‌نامه شهدا"
+      ]
+    },
+    {
+      "id": "sh-08-13",
+      "title": "روز دانش‌آموز",
+      "month": 8,
+      "day": 13,
+      "category": "school",
+      "isHoliday": false,
+      "description": "گرامیداشت روز ملی مبارزه با استکبار جهانی و روز دانش‌آموز",
+      "suggestedActivities": [
+        "جشن روز دانش‌آموز",
+        "تقدیر از دانش‌آموزان فعال پرورشی و علمی",
+        "تریبون آزاد دانش‌آموزی"
+      ]
+    },
+    {
+      "id": "sh-08-24",
+      "title": "روز کتاب، کتاب‌خوانی و کتابدار",
+      "month": 8,
+      "day": 24,
+      "category": "cultural",
+      "isHoliday": false,
+      "description": "آغاز هفته کتاب و ترویج فرهنگ مطالعه",
+      "suggestedActivities": [
+        "نمایشگاه و مبادله کتاب دانش‌آموزی",
+        "مسابقه خلاصه‌نویسی و معرفی کتاب",
+        "عضویت رایگان در کتابخانه مدرسه"
+      ]
+    },
+    {
+      "id": "sh-09-05",
+      "title": "روز بسیج مستضعفین",
+      "month": 9,
+      "day": 5,
+      "category": "national",
+      "isHoliday": false,
+      "description": "هفته بسیج و برنامه‌های جهادی و فرهنگی",
+      "suggestedActivities": [
+        "پویش نذر خدمت و کمک مؤمنانه",
+        "نشست بصیرتی"
+      ]
+    },
+    {
+      "id": "sh-09-08",
+      "title": "مانور سراسری زلزله و ایمنی در مدارس",
+      "month": 9,
+      "day": 8,
+      "category": "school",
+      "isHoliday": false,
+      "description": "آموزش پناه‌گیری صحیح و واکنش در بحران",
+      "suggestedActivities": [
+        "اجرای عملی مانور زلزله با همکاری هلال احمر",
+        "تشکیل تیم‌های امداد دانش‌آموزی"
+      ]
+    },
+    {
+      "id": "sh-09-16",
+      "title": "روز دانشجو",
+      "month": 9,
+      "day": 16,
+      "category": "educational",
+      "isHoliday": false,
+      "description": "آشنایی دانش‌آموزان با مسیر علم‌آموزی و دانشگاه",
+      "suggestedActivities": [
+        "نشست هدایت تحصیلی و معرفی رشته‌ها"
+      ]
+    },
+    {
+      "id": "sh-09-25",
+      "title": "روز پژوهش",
+      "month": 9,
+      "day": 25,
+      "category": "educational",
+      "isHoliday": false,
+      "description": "هفته پژوهش و فناوری دانش‌آموزی",
+      "suggestedActivities": [
+        "نمایشگاه دست‌سازه‌ها و آزمایش‌های علمی",
+        "تقدیر از پژوهشگران برتر مدرسه"
+      ]
+    },
+    {
+      "id": "sh-09-30",
+      "title": "شب یلدا (آیین سنتی)",
+      "month": 9,
+      "day": 30,
+      "category": "cultural",
+      "isHoliday": false,
+      "description": "پاسداشت صله رحم و آیین‌های کهن ایرانی",
+      "suggestedActivities": [
+        "جشنواره حافظ‌خوانی و قصه‌گویی یلدا",
+        "پویش مهربانی یلدایی"
+      ]
+    },
+    {
+      "id": "sh-10-09",
+      "title": "روز بصیرت و میثاق امت با ولایت",
+      "month": 10,
+      "day": 9,
+      "category": "national",
+      "isHoliday": false,
+      "description": "گرامیداشت حماسه نهم دی",
+      "suggestedActivities": [
+        "مراسم صبحگاه و نشست پرسش و پاسخ"
+      ]
+    },
+    {
+      "id": "sh-10-13",
+      "title": "سالروز شهادت سردار حاج قاسم سلیمانی",
+      "month": 10,
+      "day": 13,
+      "category": "national",
+      "isHoliday": false,
+      "description": "روز جهانی مقاومت و بزرگداشت مکتب ایثار",
+      "suggestedActivities": [
+        "محفل انس با قرآن و یادواره",
+        "مسابقه دل‌نوشته و نقاشی"
+      ]
+    },
+    {
+      "id": "sh-11-12",
+      "title": "آغاز دهه فجر انقلاب اسلامی",
+      "month": 11,
+      "day": 12,
+      "category": "national",
+      "isHoliday": false,
+      "description": "نواختن زنگ انقلاب ساعت ۹:۳۳ صبح",
+      "suggestedActivities": [
+        "نواختن زنگ انقلاب و آذین‌بندی مدرسه",
+        "جشنواره سرودهای همگانی و پاتوق کتاب",
+        "مسابقات ورزشی جام فجر"
+      ]
+    },
+    {
+      "id": "sh-11-22",
+      "title": "پیروزی انقلاب اسلامی ایران",
+      "month": 11,
+      "day": 22,
+      "category": "national",
+      "isHoliday": true,
+      "description": "جشن سالروز پیروزی انقلاب اسلامی",
+      "suggestedActivities": [
+        "حضور منسجم در راهپیمایی",
+        "جمع‌بندی و اهدای جوایز جام فجر"
+      ]
+    },
+    {
+      "id": "sh-12-08",
+      "title": "روز امور تربیتی و تربیت اسلامی",
+      "month": 12,
+      "day": 8,
+      "category": "school",
+      "isHoliday": false,
+      "description": "آغاز هفته تربیت اسلامی و گرامیداشت نهاد امور تربیتی",
+      "suggestedActivities": [
+        "نمایشگاه دستاوردهای پرورشی مدرسه",
+        "تجلیل از دانش‌آموزان فعال قرآنی و فرهنگی",
+        "برگزاری محفل انس با قرآن"
+      ]
+    },
+    {
+      "id": "sh-12-14",
+      "title": "روز احسان و نیکوکاری",
+      "month": 12,
+      "day": 14,
+      "category": "religious",
+      "isHoliday": false,
+      "description": "جشن نیکوکاری در مدارس برای حمایت از دانش‌آموزان نیازمند",
+      "suggestedActivities": [
+        "برپایی پایگاه جشن نیکوکاری",
+        "بسته‌بندی هدایای عیدانه با حفظ کرامت"
+      ]
+    },
+    {
+      "id": "sh-12-15",
+      "title": "روز درختکاری",
+      "month": 12,
+      "day": 15,
+      "category": "cultural",
+      "isHoliday": false,
+      "description": "آغاز هفته منابع طبیعی و کاشت نهال",
+      "suggestedActivities": [
+        "کاشت نهال توسط دانش‌آموزان در محوطه مدرسه",
+        "پویش هر کلاس یک گلدان"
+      ]
+    },
+    {
+      "id": "sh-12-22",
+      "title": "روز بزرگداشت شهدا",
+      "month": 12,
+      "day": 22,
+      "category": "national",
+      "isHoliday": false,
+      "description": "تکریم مقام والای شهدا و خانواده‌های معظم ایشان",
+      "suggestedActivities": [
+        "غبارروبی مزار شهدا (اردوی کوتاه)",
+        "یادواره شهدای دانش‌آموز"
+      ]
+    },
+    {
+      "id": "sh-12-29",
+      "title": "روز ملی شدن صنعت نفت ایران",
+      "month": 12,
+      "day": 29,
+      "category": "national",
+      "isHoliday": true,
+      "description": "سالروز ملی شدن صنعت نفت",
+      "suggestedActivities": [
+        "بسته محتوایی تاریخی در کانال مدرسه"
+      ]
+    },
+    {
+      "id": "rl-quran-week",
+      "title": "هفته مسابقات قرآن، عترت و نماز (مرحله آموزشگاهی)",
+      "month": 9,
+      "day": 15,
+      "category": "religious",
+      "isHoliday": false,
+      "description": "برگزاری مرحله مدرسه‌ای مسابقات قرائت، حفظ، اذان، احکام و انشای نماز",
+      "suggestedActivities": [
+        "تشکیل کمیته داوران قرآنی",
+        "ثبت‌نام دانش‌آموزان در رشته‌های قرآنی",
+        "صدور تقدیرنامه و اعزام برگزیدگان به منطقه"
+      ]
+    },
+    {
+      "id": "rl-jashn-taklif",
+      "title": "جشن تکلیف / جشن بندگی (پیشنهادی)",
+      "month": 11,
+      "day": 18,
+      "category": "religious",
+      "isHoliday": false,
+      "description": "آیین معنوی ورود به سن تکلیف و انس با نماز",
+      "suggestedActivities": [
+        "آموزش عملی احکام و وضو",
+        "جشن با حضور اولیا",
+        "اهدای سجاده و لوح یادبود"
+      ]
+    },
+    {
+      "id": "sc-cultural-arts",
+      "title": "جشنواره فرهنگی و هنری فردا (مرحله مدرسه)",
+      "month": 10,
+      "day": 25,
+      "category": "school",
+      "isHoliday": false,
+      "description": "مسابقات تئاتر، سرود، خوشنویسی، عکاسی، نقاشی و داستان‌نویسی",
+      "suggestedActivities": [
+        "فراخوان ارسال آثار هنری",
+        "داوری آثار و برپایی گالری مدرسه",
+        "ثبت برگزیدگان در سامانه"
+      ]
+    }
+  ]
+}
