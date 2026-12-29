@@ -106,7 +106,8 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
   const [editingParticipant, setEditingParticipant] = useState<TournamentParticipant | null>(null);
   const [participantNameInput, setParticipantNameInput] = useState('');
   const [participantClassInput, setParticipantClassInput] = useState('');
-  const [participantMembersInput, setParticipantMembersInput] = useState('');
+  const [participantMembersList, setParticipantMembersList] = useState<string[]>([]);
+  const [participantMemberDraft, setParticipantMemberDraft] = useState('');
   const [matchParticipantAInput, setMatchParticipantAInput] = useState('');
   const [matchParticipantBInput, setMatchParticipantBInput] = useState('');
   const [groupViewTab, setGroupViewTab] = useState<'groups' | 'knockout'>('groups');
@@ -222,7 +223,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     setTitle('');
     setDescription('');
     setCreateOpen(false);
-    showToast(`مسابقه «${FORMAT_SHORT[format]}» ایجاد شد. اکنون شرکت‌کنندگان را اضافه کنید.`);
+    showToast(`مسابقه «${title.trim()}» ایجاد شد. اکنون شرکت‌کنندگان را اضافه کنید.`);
   };
 
   const openTournamentEditor = (tournament: Tournament) => {
@@ -329,7 +330,8 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     setEditingParticipant(participant);
     setParticipantNameInput(participant.name);
     setParticipantClassInput(participant.classLabel || '');
-    setParticipantMembersInput((participant.members || []).join('\n'));
+    setParticipantMembersList(participant.members || []);
+    setParticipantMemberDraft('');
   };
 
   const saveParticipant = async (e: React.FormEvent) => {
@@ -342,7 +344,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
               ...p,
               name: participantNameInput.trim(),
               classLabel: participantClassInput.trim() || undefined,
-              members: participantMembersInput.split('\n').map((name) => name.trim()).filter(Boolean),
+              members: participantMembersList,
             }
           : p
       ),
@@ -354,11 +356,22 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
 
   const handleRemoveParticipant = async (pid: string) => {
     if (!activeTournament) return;
+    const isInSchedule = activeTournament.matches.some((m) => m.participantAId === pid || m.participantBId === pid);
+    if (!window.confirm(isInSchedule
+      ? 'این شرکت‌کننده در جدول مسابقات حضور دارد. با حذف او، جدول و نتایج بازی‌ها پاک می‌شود؛ سایر شرکت‌کنندگان باقی می‌مانند. ادامه می‌دهید؟'
+      : 'این شرکت‌کننده از مسابقه حذف شود؟')) return;
     await db.tournaments.update(activeTournament.id, {
       participants: activeTournament.participants.filter((p) => p.id !== pid),
-      scores: activeTournament.scores.filter((s) => s.participantId !== pid),
+      scores: activeTournament.scores.filter((score) => score.participantId !== pid),
+      ...(isInSchedule ? { matches: [], groups: [], championId: null, runnerUpId: null, thirdPlaceId: null, status: 'draft' as const } : {
+        groups: (activeTournament.groups || []).map((group) => ({ ...group, participantIds: group.participantIds.filter((id) => id !== pid) })),
+        championId: activeTournament.championId === pid ? null : activeTournament.championId,
+        runnerUpId: activeTournament.runnerUpId === pid ? null : activeTournament.runnerUpId,
+        thirdPlaceId: activeTournament.thirdPlaceId === pid ? null : activeTournament.thirdPlaceId,
+      }),
       updatedAt: new Date().toISOString(),
     });
+    showToast(isInSchedule ? 'شرکت‌کننده حذف شد و جدول برای جلوگیری از نتایج ناقص پاک شد.' : 'شرکت‌کننده حذف شد.');
   };
 
   const handleGenerateDraw = async () => {
@@ -1862,10 +1875,10 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
             <label className="label-text">کلاس / گروه</label>
             <input value={participantClassInput} onChange={(e) => setParticipantClassInput(e.target.value)} className="input-field" />
           </div>
-          <div>
-            <label className="label-text">اعضای تیم (هر نفر در یک خط)</label>
-            <textarea rows={4} value={participantMembersInput} onChange={(e) => setParticipantMembersInput(e.target.value)} className="input-field" placeholder={'علی\nمحمد\nرضا'} />
-            <p className="text-[11px] text-slate-500 mt-1">اگر این مورد یک تیم است، اعضای آن را اینجا وارد کنید؛ برای شرکت‌کننده انفرادی خالی بگذارید.</p>
+          <div className="space-y-2">
+            <label className="label-text">اعضای تیم</label>
+            <div className="flex gap-2"><input value={participantMemberDraft} onChange={(e) => setParticipantMemberDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && participantMemberDraft.trim()) { e.preventDefault(); setParticipantMembersList((prev) => [...prev, participantMemberDraft.trim()]); setParticipantMemberDraft(''); } }} className="input-field" placeholder="نام عضو جدید" /><button type="button" disabled={!participantMemberDraft.trim()} onClick={() => { setParticipantMembersList((prev) => [...prev, participantMemberDraft.trim()]); setParticipantMemberDraft(''); }} className="btn-secondary shrink-0"><Plus className="w-4 h-4" /> افزودن</button></div>
+            {participantMembersList.length > 0 ? <div className="flex flex-wrap gap-2">{participantMembersList.map((member, index) => <span key={`${member}-${index}`} className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs">{member}<button type="button" onClick={() => setParticipantMembersList((prev) => prev.filter((_, i) => i !== index))} className="text-rose-500 font-bold" aria-label={`حذف ${member}`}>×</button></span>)}</div> : <p className="text-[11px] text-slate-500">هنوز عضوی ثبت نشده است.</p>}
           </div>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setEditingParticipant(null)} className="btn-secondary">انصراف</button>
