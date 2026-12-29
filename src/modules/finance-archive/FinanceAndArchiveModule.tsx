@@ -6,6 +6,7 @@ import {
   FileText,
   Image as ImageIcon,
   Plus,
+  Pencil,
   Printer,
   Trash2,
   Upload,
@@ -24,7 +25,7 @@ import { openPrintableReport } from '../../core/export/printExporter';
 import { useToast } from '../../core/hooks/useToast';
 import { Modal } from '../../shared/components/Modal';
 import { JalaliDatePicker } from '../../shared/components/JalaliDatePicker';
-import type { ArchiveDocument } from '../../core/types';
+import type { ArchiveDocument, BudgetTransaction } from '../../core/types';
 import type { ModuleProps } from '../../core/types/module';
 
 async function compressImageIfNeeded(file: File): Promise<{ dataUrl: string; sizeBytes: number; mimeType: string }> {
@@ -87,6 +88,11 @@ export const FinanceAndArchiveModule: React.FC<ModuleProps> = () => {
 
   const [tab, setTab] = useState<'budget' | 'archive' | 'report'>('budget');
   const [txModalOpen, setTxModalOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState<BudgetTransaction | null>(null);
+  const [editingDoc, setEditingDoc] = useState<ArchiveDocument | null>(null);
+  const [docEditTitle, setDocEditTitle] = useState('');
+  const [docEditCategory, setDocEditCategory] = useState<ArchiveDocument['category']>('photo');
+  const [docEditDate, setDocEditDate] = useState(getTodayJalaliString());
 
   // Budget form
   const [txTitle, setTxTitle] = useState('');
@@ -106,22 +112,28 @@ export const FinanceAndArchiveModule: React.FC<ModuleProps> = () => {
     return { income, expense, balance: income - expense };
   }, [budget]);
 
+  const openTxEditor = (tx: BudgetTransaction) => {
+    setEditingTx(tx); setTxTitle(tx.title); setTxType(tx.type); setTxAmount(String(tx.amount));
+    setTxDate(tx.date); setTxCategory(tx.category); setTxModalOpen(true);
+  };
+
   const handleSaveTx = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!txTitle.trim() || !Number(txAmount)) return;
-    await db.budget.put({
-      id: generateId('bdg'),
-      title: txTitle.trim(),
-      type: txType,
-      amount: Math.abs(Number(txAmount)),
-      date: txDate,
-      category: txCategory.trim() || 'عمومی',
-      createdAt: new Date().toISOString(),
-    });
-    setTxTitle('');
-    setTxAmount('');
-    setTxModalOpen(false);
-    showToast('تراکنش مالی ثبت شد');
+    const values = { title: txTitle.trim(), type: txType, amount: Math.abs(Number(txAmount)), date: txDate, category: txCategory.trim() || 'عمومی' };
+    if (editingTx) await db.budget.update(editingTx.id, values);
+    else await db.budget.put({ id: generateId('bdg'), ...values, createdAt: new Date().toISOString() });
+    setTxTitle(''); setTxAmount(''); setEditingTx(null); setTxModalOpen(false);
+    showToast(editingTx ? 'تراکنش مالی ویرایش شد.' : 'تراکنش مالی ثبت شد');
+  };
+
+  const openDocEditor = (doc: ArchiveDocument) => {
+    setEditingDoc(doc); setDocEditTitle(doc.title); setDocEditCategory(doc.category); setDocEditDate(doc.date);
+  };
+  const saveDocDetails = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!editingDoc || !docEditTitle.trim()) return;
+    await db.archiveDocs.update(editingDoc.id, { title: docEditTitle.trim(), category: docEditCategory, date: docEditDate });
+    setEditingDoc(null); showToast('مشخصات سند ویرایش شد؛ فایل اصلی حفظ شد.');
   };
 
   const handleUploadDoc = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -328,8 +340,9 @@ export const FinanceAndArchiveModule: React.FC<ModuleProps> = () => {
                         {formatCurrencyToman(tx.amount)}
                       </td>
                       <td className="py-3 px-4 text-left">
+                        <button onClick={() => openTxEditor(tx)} className="p-1.5 rounded-lg hover:bg-brand-50 text-brand-700" title="ویرایش"><Pencil className="w-4 h-4" /></button>
                         <button
-                          onClick={() => db.budget.delete(tx.id)}
+                          onClick={() => { if (window.confirm('این تراکنش حذف شود؟')) db.budget.delete(tx.id); }}
                           className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-500"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -421,8 +434,9 @@ export const FinanceAndArchiveModule: React.FC<ModuleProps> = () => {
                       >
                         <Download className="w-4 h-4" />
                       </a>
+                      <button onClick={() => openDocEditor(doc)} className="p-1.5 rounded-lg hover:bg-brand-50 text-brand-700" title="ویرایش مشخصات"><Pencil className="w-4 h-4" /></button>
                       <button
-                        onClick={() => db.archiveDocs.delete(doc.id)}
+                        onClick={() => { if (window.confirm('این سند از آرشیو حذف شود؟')) db.archiveDocs.delete(doc.id); }}
                         className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-500"
                         title="حذف"
                       >
@@ -526,8 +540,17 @@ export const FinanceAndArchiveModule: React.FC<ModuleProps> = () => {
         </div>
       )}
 
+      <Modal open={Boolean(editingDoc)} onClose={() => setEditingDoc(null)} title="ویرایش مشخصات سند آرشیو">
+        <form onSubmit={saveDocDetails} className="space-y-4">
+          <div><label className="label-text">عنوان سند</label><input required className="input-field" value={docEditTitle} onChange={(e) => setDocEditTitle(e.target.value)} /></div>
+          <div><label className="label-text">دسته‌بندی</label><select className="input-field" value={docEditCategory} onChange={(e) => setDocEditCategory(e.target.value as ArchiveDocument['category'])}><option value="photo">تصویر رویداد</option><option value="letter">بخشنامه / نامه</option><option value="report">گزارش</option><option value="poster">پوستر</option><option value="other">سایر</option></select></div>
+          <JalaliDatePicker label="تاریخ سند" value={docEditDate} onChange={setDocEditDate} required />
+          <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingDoc(null)} className="btn-secondary">انصراف</button><button type="submit" className="btn-primary">ذخیره تغییرات</button></div>
+        </form>
+      </Modal>
+
       {/* Add Transaction Modal */}
-      <Modal open={txModalOpen} onClose={() => setTxModalOpen(false)} title="ثبت تراکنش بودجه پرورشی">
+      <Modal open={txModalOpen} onClose={() => { setTxModalOpen(false); setEditingTx(null); }} title={editingTx ? 'ویرایش تراکنش بودجه' : 'ثبت تراکنش بودجه پرورشی'}>
         <form onSubmit={handleSaveTx} className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -594,7 +617,7 @@ export const FinanceAndArchiveModule: React.FC<ModuleProps> = () => {
               انصراف
             </button>
             <button type="submit" className="btn-primary">
-              ثبت تراکنش
+              {editingTx ? 'ذخیره تغییرات' : 'ثبت تراکنش'}
             </button>
           </div>
         </form>
