@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { APP_VERSION } from '../version';
 
 export interface ReleaseInfo {
   version: string;
@@ -15,7 +16,7 @@ interface AppUpdateState {
 }
 
 export function useAppUpdate(): AppUpdateState {
-  const currentVersion = __APP_VERSION__;
+  const currentVersion = APP_VERSION;
   const [update, setUpdate] = useState<ReleaseInfo | null>(null);
 
   const checkNow = useCallback(async () => {
