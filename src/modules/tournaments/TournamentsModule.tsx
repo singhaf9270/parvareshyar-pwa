@@ -466,8 +466,11 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
       if (!window.confirm('با تغییر این بازی، نتایج دورهای بعدی دیگر معتبر نیستند و پاک می‌شوند. ادامه می‌دهید؟')) return;
     }
     const updatedMatches = activeTournament.matches.map((m) => {
-      const downstream = isBracket && m.id !== editingMatch.id && m.round > editingMatch.round;
-      if (downstream) return { ...m, scoreA: null, scoreB: null, winnerId: null, loserId: null };
+      const isDownstream = activeTournament.format === 'group_knockout'
+        ? m.stage === editingMatch.stage && m.round > editingMatch.round
+        : m.round > editingMatch.round || m.stage === 'grand_final' || m.stage === 'third_place';
+      const downstream = isBracket && m.id !== editingMatch.id && isDownstream;
+      if (downstream) return { ...m, participantAId: null, participantBId: null, scoreA: null, scoreB: null, winnerId: null, loserId: null };
       if (m.id === editingMatch.id) return { ...m, participantAId: matchParticipantAInput, participantBId: matchParticipantBInput, scoreA: null, scoreB: null, winnerId: null, loserId: null };
       return m;
     });
