@@ -92,6 +92,17 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
   const [createOpen, setCreateOpen] = useState(false);
   const [participantModalOpen, setParticipantModalOpen] = useState(false);
   const [editingMatch, setEditingMatch] = useState<MatchItem | null>(null);
+  const [editingTournament, setEditingTournament] = useState(false);
+  const [editTournamentTitle, setEditTournamentTitle] = useState('');
+  const [editTournamentCategory, setEditTournamentCategory] = useState<TournamentCategory>('sport');
+  const [editTournamentFormat, setEditTournamentFormat] = useState<TournamentFormat>('knockout');
+  const [editTournamentDate, setEditTournamentDate] = useState(getTodayJalaliString());
+  const [editTournamentDescription, setEditTournamentDescription] = useState('');
+  const [editTournamentTeamBased, setEditTournamentTeamBased] = useState(false);
+  const [editDoubleRoundRobin, setEditDoubleRoundRobin] = useState(false);
+  const [editIncludeThirdPlace, setEditIncludeThirdPlace] = useState(true);
+  const [editGroupCount, setEditGroupCount] = useState(2);
+  const [editSwissRounds, setEditSwissRounds] = useState(4);
   const [editingParticipant, setEditingParticipant] = useState<TournamentParticipant | null>(null);
   const [participantNameInput, setParticipantNameInput] = useState('');
   const [participantClassInput, setParticipantClassInput] = useState('');
@@ -115,6 +126,9 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
   // Add Participant state
   const [manualName, setManualName] = useState('');
   const [manualClass, setManualClass] = useState('');
+  const [teamNameInput, setTeamNameInput] = useState('');
+  const [teamMembers, setTeamMembers] = useState<string[]>([]);
+  const [teamMemberDraft, setTeamMemberDraft] = useState('');
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 
   // Match score modal state
@@ -211,6 +225,44 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     showToast(`مسابقه «${FORMAT_SHORT[format]}» ایجاد شد. اکنون شرکت‌کنندگان را اضافه کنید.`);
   };
 
+  const openTournamentEditor = (tournament: Tournament) => {
+    setEditTournamentTitle(tournament.title);
+    setEditTournamentCategory(tournament.category);
+    setEditTournamentFormat(tournament.format);
+    setEditTournamentDate(tournament.startDate);
+    setEditTournamentDescription(tournament.description || '');
+    setEditTournamentTeamBased(Boolean(tournament.isTeamBased));
+    setEditDoubleRoundRobin(Boolean(tournament.doubleRoundRobin));
+    setEditIncludeThirdPlace(tournament.includeThirdPlace !== false);
+    setEditGroupCount(tournament.groupCount || 2);
+    setEditSwissRounds(tournament.totalSwissRounds || 4);
+    setEditingTournament(true);
+  };
+
+  const saveTournamentDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeTournament || !editTournamentTitle.trim()) return;
+    const formatChanged = editTournamentFormat !== activeTournament.format;
+    const resetSchedule = formatChanged && activeTournament.matches.length > 0;
+    if (resetSchedule && !window.confirm('با تغییر روش برگزاری، جدول و نتایج فعلی قابل استفاده نخواهند بود و پاک می‌شوند. شرکت‌کنندگان حفظ می‌شوند. ادامه می‌دهید؟')) return;
+    await db.tournaments.update(activeTournament.id, {
+      title: editTournamentTitle.trim(),
+      category: editTournamentCategory,
+      format: editTournamentFormat,
+      startDate: editTournamentDate,
+      description: editTournamentDescription.trim(),
+      isTeamBased: editTournamentTeamBased,
+      doubleRoundRobin: editTournamentFormat === 'league' ? editDoubleRoundRobin : false,
+      includeThirdPlace: editTournamentFormat === 'knockout' ? editIncludeThirdPlace : false,
+      groupCount: editTournamentFormat === 'group_knockout' ? editGroupCount : undefined,
+      totalSwissRounds: editTournamentFormat === 'swiss' ? editSwissRounds : undefined,
+      ...(resetSchedule ? { matches: [], groups: [], scores: [], currentSwissRound: editTournamentFormat === 'swiss' ? 0 : undefined, championId: null, runnerUpId: null, thirdPlaceId: null, status: 'draft' as const } : {}),
+      updatedAt: new Date().toISOString(),
+    });
+    setEditingTournament(false);
+    showToast(resetSchedule ? 'مشخصات مسابقه ذخیره شد؛ جدول قبلی برای روش جدید پاک شد.' : 'مشخصات مسابقه با موفقیت ویرایش شد.');
+  };
+
   const handleDeleteTournament = async (id: string) => {
     if (!window.confirm('آیا از حذف کامل این مسابقه و نتایج آن مطمئن هستید؟')) return;
     await db.tournaments.delete(id);
@@ -234,24 +286,25 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
       });
     }
 
+    if (teamNameInput.trim()) {
+      additions.push({
+        id: generateId('prt'),
+        name: teamNameInput.trim(),
+        classLabel: manualClass.trim() || undefined,
+        members: teamMembers.length ? teamMembers : undefined,
+      });
+    }
+
     if (manualName.trim()) {
       const lines = manualName
         .split('\n')
         .map((l) => l.trim())
         .filter(Boolean);
       for (const line of lines) {
-        const separator = line.indexOf(':');
-        const teamName = separator > 0 ? line.slice(0, separator).trim() : line;
-        const membersText = separator > 0 ? line.slice(separator + 1).trim() : '';
-        const members = membersText
-          .split(/[،,؛;]/)
-          .map((name) => name.trim())
-          .filter(Boolean);
         additions.push({
           id: generateId('prt'),
-          name: teamName,
+          name: line,
           classLabel: manualClass.trim() || undefined,
-          members: members.length ? members : undefined,
         });
       }
     }
@@ -264,6 +317,9 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     });
     setManualName('');
     setManualClass('');
+    setTeamNameInput('');
+    setTeamMembers([]);
+    setTeamMemberDraft('');
     setSelectedStudentIds([]);
     setParticipantModalOpen(false);
     showToast(`${toPersianDigits(additions.length)} شرکت‌کننده اضافه شد`);
@@ -944,6 +1000,10 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <button onClick={() => openTournamentEditor(activeTournament)} className="btn-secondary text-xs" title="ویرایش مشخصات مسابقه">
+                <Pencil className="w-4 h-4" />
+                ویرایش مسابقه
+              </button>
               <button
                 onClick={() => setParticipantModalOpen(true)}
                 className="btn-secondary text-xs"
@@ -1699,6 +1759,25 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
         </form>
       </Modal>
 
+      {/* Edit Tournament Modal */}
+      <Modal open={editingTournament} onClose={() => setEditingTournament(false)} title="ویرایش مشخصات مسابقه">
+        <form onSubmit={saveTournamentDetails} className="space-y-4">
+          <div><label className="label-text">عنوان مسابقه *</label><input required value={editTournamentTitle} onChange={(e) => setEditTournamentTitle(e.target.value)} className="input-field" /></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label className="label-text">حوزه مسابقه</label><select value={editTournamentCategory} onChange={(e) => setEditTournamentCategory(e.target.value as TournamentCategory)} className="input-field">{Object.entries(CATEGORY_LABELS).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+            <div><label className="label-text">روش برگزاری</label><select value={editTournamentFormat} onChange={(e) => setEditTournamentFormat(e.target.value as TournamentFormat)} className="input-field">{Object.entries(FORMAT_LABELS).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+          </div>
+          <JalaliDatePicker label="تاریخ شروع" value={editTournamentDate} onChange={setEditTournamentDate} required />
+          {editTournamentFormat === 'knockout' && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={editIncludeThirdPlace} onChange={(e) => setEditIncludeThirdPlace(e.target.checked)} /> برگزاری بازی رده‌بندی</label>}
+          {editTournamentFormat === 'league' && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={editDoubleRoundRobin} onChange={(e) => setEditDoubleRoundRobin(e.target.checked)} /> لیگ رفت و برگشت</label>}
+          {editTournamentFormat === 'group_knockout' && <div><label className="label-text">تعداد گروه‌ها</label><select className="input-field" value={editGroupCount} onChange={(e) => setEditGroupCount(Number(e.target.value))}><option value={2}>۲ گروه</option><option value={4}>۴ گروه</option></select></div>}
+          {editTournamentFormat === 'swiss' && <div><label className="label-text">تعداد دورها</label><input type="number" min={2} max={9} className="input-field" value={editSwissRounds} onChange={(e) => setEditSwissRounds(Number(e.target.value) || 4)} /></div>}
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={editTournamentTeamBased} onChange={(e) => setEditTournamentTeamBased(e.target.checked)} /> مسابقه تیمی / کلاسی</label>
+          <div><label className="label-text">توضیحات و قوانین</label><textarea rows={3} value={editTournamentDescription} onChange={(e) => setEditTournamentDescription(e.target.value)} className="input-field" /></div>
+          <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingTournament(false)} className="btn-secondary">انصراف</button><button type="submit" className="btn-primary">ذخیره تغییرات</button></div>
+        </form>
+      </Modal>
+
       {/* Add Participants Modal */}
       <Modal
         open={participantModalOpen}
@@ -1738,20 +1817,14 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
             </div>
           )}
 
-          <div>
-            <label className="label-text">افزودن دستی تیم یا شرکت‌کننده (هر خط یک مورد)</label>
-            <textarea
-              rows={3}
-              value={manualName}
-              onChange={(e) => setManualName(e.target.value)}
-              className="input-field"
-              placeholder={'تیم کلاس چهارم ۱: علی، محمد، رضا\nتیم کلاس پنجم ۱: امیر، حسین\nتیم کلاس ششم ۱'}
-            />
+          <div className="rounded-2xl border border-brand-200 dark:border-brand-900 p-3 space-y-3">
+            <h4 className="font-bold text-sm">افزودن تیم و اعضای آن</h4>
+            <div><label className="label-text">نام تیم</label><input value={teamNameInput} onChange={(e) => setTeamNameInput(e.target.value)} className="input-field" placeholder="مثلاً: تیم کلاس چهارم" /></div>
+            <div className="flex gap-2"><input value={teamMemberDraft} onChange={(e) => setTeamMemberDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && teamMemberDraft.trim()) { e.preventDefault(); setTeamMembers((prev) => [...prev, teamMemberDraft.trim()]); setTeamMemberDraft(''); } }} className="input-field" placeholder="نام یک عضو تیم" /><button type="button" disabled={!teamMemberDraft.trim()} onClick={() => { setTeamMembers((prev) => [...prev, teamMemberDraft.trim()]); setTeamMemberDraft(''); }} className="btn-secondary shrink-0"><Plus className="w-4 h-4" /> افزودن عضو</button></div>
+            {teamMembers.length > 0 && <div className="flex flex-wrap gap-2">{teamMembers.map((member, index) => <span key={`${member}-${index}`} className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs">{member}<button type="button" onClick={() => setTeamMembers((prev) => prev.filter((_, i) => i !== index))} className="text-rose-500 font-bold" aria-label={`حذف ${member}`}>×</button></span>)}</div>}
+            <p className="text-[11px] text-slate-500">اعضا را یکی‌یکی اضافه کن؛ برای اصلاح یا حذف هر اسم از × کنار آن استفاده کن.</p>
           </div>
-
-          <div>
-            <p className="text-[11px] text-slate-500 mt-1">برای ثبت اعضای تیم، بعد از نام تیم علامت «:» بگذارید و نام اعضا را با ویرگول جدا کنید. مثال: تیم الف: علی، محمد، رضا</p>
-          </div>
+          <div><label className="label-text">افزودن شرکت‌کنندگان انفرادی (هر خط یک نفر)</label><textarea rows={3} value={manualName} onChange={(e) => setManualName(e.target.value)} className="input-field" placeholder={'علی رضایی\nمحمد احمدی\nرضا کریمی'} /></div>
 
           <div>
             <label className="label-text">برچسب کلاس / گروه (اختیاری)</label>
