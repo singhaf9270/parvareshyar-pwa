@@ -6,6 +6,7 @@ import {
   Compass,
   Heart,
   Plus,
+  Pencil,
   Printer,
   Trash2,
   Users,
@@ -22,7 +23,7 @@ import { openPrintableReport } from '../../core/export/printExporter';
 import { useToast } from '../../core/hooks/useToast';
 import { Modal } from '../../shared/components/Modal';
 import { JalaliDatePicker } from '../../shared/components/JalaliDatePicker';
-import type { CampTrip } from '../../core/types';
+import type { CampTrip, PrayerRecord } from '../../core/types';
 import type { ModuleProps } from '../../core/types/module';
 
 export const CampsAndProgramsModule: React.FC<ModuleProps> = () => {
@@ -37,6 +38,8 @@ export const CampsAndProgramsModule: React.FC<ModuleProps> = () => {
   const [campModalOpen, setCampModalOpen] = useState(false);
   const [prayerModalOpen, setPrayerModalOpen] = useState(false);
   const [manageCampId, setManageCampId] = useState<string | null>(null);
+  const [editingCamp, setEditingCamp] = useState<CampTrip | null>(null);
+  const [editingPrayer, setEditingPrayer] = useState<PrayerRecord | null>(null);
 
   // Camp form
   const [cTitle, setCTitle] = useState('');
@@ -60,32 +63,25 @@ export const CampsAndProgramsModule: React.FC<ModuleProps> = () => {
     return Math.round(prayers.reduce((acc, p) => acc + p.attendeeCount, 0) / prayers.length);
   }, [prayers]);
 
+  const openCampEditor = (camp: CampTrip) => {
+    setEditingCamp(camp); setCTitle(camp.title); setCDest(camp.destination); setCDate(camp.date);
+    setCSupervisor(camp.supervisor); setCCost(String(camp.estimatedCostPerStudent)); setCampModalOpen(true);
+  };
+
   const handleCreateCamp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cTitle.trim()) return;
-    const id = generateId('cmp');
-    await db.camps.put({
-      id,
-      title: cTitle.trim(),
-      destination: cDest.trim(),
-      date: cDate,
-      supervisor: cSupervisor.trim() || 'معاون پرورشی',
-      status: 'planning',
-      estimatedCostPerStudent: Number(cCost) || 0,
-      checklist: [
-        { id: generateId('chk'), title: 'دریافت مجوز اداری اردو', done: false },
-        { id: generateId('chk'), title: 'هماهنگی اتوبوس و بیمه حوادث', done: false },
-        { id: generateId('chk'), title: 'جمع‌آوری کامل رضایت‌نامه اولیا', done: false },
-        { id: generateId('chk'), title: 'آماده‌سازی جعبه کمک‌های اولیه', done: false },
-      ],
-      participants: [],
-      createdAt: new Date().toISOString(),
-    });
-    setCTitle('');
-    setCDest('');
-    setCampModalOpen(false);
-    setManageCampId(id);
-    showToast('اردوی جدید ثبت شد');
+    const id = editingCamp?.id || generateId('cmp');
+    const details = { title: cTitle.trim(), destination: cDest.trim(), date: cDate, supervisor: cSupervisor.trim() || 'معاون پرورشی', estimatedCostPerStudent: Number(cCost) || 0 };
+    if (editingCamp) await db.camps.update(editingCamp.id, details);
+    else await db.camps.put({ id, ...details, status: 'planning', checklist: [
+      { id: generateId('chk'), title: 'دریافت مجوز اداری اردو', done: false },
+      { id: generateId('chk'), title: 'هماهنگی اتوبوس و بیمه حوادث', done: false },
+      { id: generateId('chk'), title: 'جمع‌آوری کامل رضایت‌نامه اولیا', done: false },
+      { id: generateId('chk'), title: 'آماده‌سازی جعبه کمک‌های اولیه', done: false },
+    ], participants: [], createdAt: new Date().toISOString() });
+    setCTitle(''); setCDest(''); setEditingCamp(null); setCampModalOpen(false); setManageCampId(id);
+    showToast(editingCamp ? 'مشخصات اردو ویرایش شد؛ چک‌لیست و شرکت‌کنندگان حفظ شدند.' : 'اردوی جدید ثبت شد');
   };
 
   const toggleCampCheck = async (camp: CampTrip, checkId: string) => {
@@ -161,22 +157,19 @@ export const CampsAndProgramsModule: React.FC<ModuleProps> = () => {
     });
   };
 
+  const openPrayerEditor = (record: PrayerRecord) => {
+    setEditingPrayer(record); setPDate(record.date); setPImam(record.imamName); setPMuezzinId(record.muezzinStudentId || '');
+    setPCount(String(record.attendeeCount)); setPTopic(record.topic || ''); setPrayerModalOpen(true);
+  };
+
   const handleAddPrayer = async (e: React.FormEvent) => {
     e.preventDefault();
     const muezzin = students.find((s) => s.id === pMuezzinId);
-    await db.prayerRecords.put({
-      id: generateId('pry'),
-      date: pDate,
-      imamName: pImam.trim() || 'امام جماعت مدرسه',
-      muezzinStudentId: muezzin?.id,
-      muezzinName: muezzin?.fullName,
-      attendeeCount: Number(pCount) || 0,
-      topic: pTopic.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    });
-    setPTopic('');
-    setPrayerModalOpen(false);
-    showToast('گزارش نماز جماعت ثبت شد');
+    const values = { date: pDate, imamName: pImam.trim() || 'امام جماعت مدرسه', muezzinStudentId: muezzin?.id, muezzinName: muezzin?.fullName, attendeeCount: Number(pCount) || 0, topic: pTopic.trim() || undefined };
+    if (editingPrayer) await db.prayerRecords.update(editingPrayer.id, values);
+    else await db.prayerRecords.put({ id: generateId('pry'), ...values, createdAt: new Date().toISOString() });
+    setPTopic(''); setEditingPrayer(null); setPrayerModalOpen(false);
+    showToast(editingPrayer ? 'گزارش نماز جماعت ویرایش شد.' : 'گزارش نماز جماعت ثبت شد');
   };
 
   return (
@@ -249,6 +242,7 @@ export const CampsAndProgramsModule: React.FC<ModuleProps> = () => {
                           مقصد: {camp.destination} • {formatJalaliReadable(camp.date)}
                         </p>
                       </div>
+                      <button onClick={(e) => { e.stopPropagation(); openCampEditor(camp); }} className="p-1.5 rounded-lg hover:bg-brand-50 text-brand-700" title="ویرایش اردو"><Pencil className="w-4 h-4" /></button>
                       <button
                         onClick={async (e) => {
                           e.stopPropagation();
@@ -489,12 +483,8 @@ export const CampsAndProgramsModule: React.FC<ModuleProps> = () => {
                       </td>
                       <td className="py-3 px-4">{p.topic || '-'}</td>
                       <td className="py-3 px-4 text-left">
-                        <button
-                          onClick={() => db.prayerRecords.delete(p.id)}
-                          className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <button onClick={() => openPrayerEditor(p)} className="p-1.5 text-brand-700 hover:bg-brand-50 rounded-lg" title="ویرایش گزارش"><Pencil className="w-4 h-4" /></button>
+                        <button onClick={() => { if (window.confirm('این گزارش حذف شود؟')) db.prayerRecords.delete(p.id); }} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg" title="حذف"><Trash2 className="w-4 h-4" /></button>
                       </td>
                     </tr>
                   ))}
@@ -506,7 +496,7 @@ export const CampsAndProgramsModule: React.FC<ModuleProps> = () => {
       )}
 
       {/* Create Camp Modal */}
-      <Modal open={campModalOpen} onClose={() => setCampModalOpen(false)} title="برنامه‌ریزی اردوی جدید">
+      <Modal open={campModalOpen} onClose={() => { setCampModalOpen(false); setEditingCamp(null); }} title={editingCamp ? 'ویرایش مشخصات اردو' : 'برنامه‌ریزی اردوی جدید'}>
         <form onSubmit={handleCreateCamp} className="space-y-4">
           <div>
             <label className="label-text">عنوان اردو / بازدید *</label>
@@ -554,14 +544,14 @@ export const CampsAndProgramsModule: React.FC<ModuleProps> = () => {
               انصراف
             </button>
             <button type="submit" className="btn-primary">
-              ثبت اردو
+              {editingCamp ? 'ذخیره تغییرات' : 'ثبت اردو'}
             </button>
           </div>
         </form>
       </Modal>
 
       {/* Add Prayer Modal */}
-      <Modal open={prayerModalOpen} onClose={() => setPrayerModalOpen(false)} title="ثبت گزارش نماز جماعت">
+      <Modal open={prayerModalOpen} onClose={() => { setPrayerModalOpen(false); setEditingPrayer(null); }} title={editingPrayer ? 'ویرایش گزارش نماز جماعت' : 'ثبت گزارش نماز جماعت'}>
         <form onSubmit={handleAddPrayer} className="space-y-4">
           <JalaliDatePicker label="تاریخ اقامه" value={pDate} onChange={setPDate} required />
           <div className="grid grid-cols-2 gap-3">
@@ -616,7 +606,7 @@ export const CampsAndProgramsModule: React.FC<ModuleProps> = () => {
               انصراف
             </button>
             <button type="submit" className="btn-primary">
-              ثبت گزارش
+              {editingPrayer ? 'ذخیره تغییرات' : 'ثبت گزارش'}
             </button>
           </div>
         </form>
