@@ -58,6 +58,8 @@ export const StudentsModule: React.FC<ModuleProps> = () => {
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [inspectStudent, setInspectStudent] = useState<Student | null>(null);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [editingClass, setEditingClass] = useState<string | null>(null);
+  const [editingGroup, setEditingGroup] = useState<string | null>(null);
 
   // Forms
   const [stuName, setStuName] = useState('');
@@ -178,37 +180,38 @@ export const StudentsModule: React.FC<ModuleProps> = () => {
     showToast(`${toPersianDigits(records.length)} دانش‌آموز به‌صورت گروهی ثبت شدند`);
   };
 
+  const openClassEditor = (cls: (typeof classrooms)[number]) => {
+    setEditingClass(cls.id); setClsName(cls.name); setClsGrade(cls.grade); setClsAdvisor(cls.advisor || ''); setClassModalOpen(true);
+  };
+
   const saveClass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!clsName.trim()) return;
-    await db.classrooms.put({
-      id: generateId('cls'),
-      name: clsName.trim(),
-      grade: clsGrade.trim() || 'عمومی',
-      advisor: clsAdvisor.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    });
-    setClsName('');
-    setClsGrade('');
-    setClsAdvisor('');
-    setClassModalOpen(false);
-    showToast('کلاس جدید ثبت شد');
+    const values = { name: clsName.trim(), grade: clsGrade.trim() || 'عمومی', advisor: clsAdvisor.trim() || undefined };
+    if (editingClass) {
+      await db.classrooms.update(editingClass, values);
+      const oldClass = classrooms.find((c) => c.id === editingClass);
+      if (oldClass && oldClass.name !== values.name) {
+        await db.leaguePoints.where('classId').equals(editingClass).modify({ className: values.name });
+        await db.camps.toCollection().modify((camp) => { camp.participants = camp.participants.map((p) => p.classLabel === oldClass.name ? { ...p, classLabel: values.name } : p); });
+      }
+    } else await db.classrooms.put({ id: generateId('cls'), ...values, createdAt: new Date().toISOString() });
+    setClsName(''); setClsGrade(''); setClsAdvisor(''); setEditingClass(null); setClassModalOpen(false);
+    showToast(editingClass ? 'مشخصات کلاس ویرایش شد.' : 'کلاس جدید ثبت شد');
+  };
+
+  const openGroupEditor = (grp: (typeof groups)[number]) => {
+    setEditingGroup(grp.id); setGrpName(grp.name); setGrpType(grp.type); setGrpDesc(grp.description || ''); setGroupModalOpen(true);
   };
 
   const saveGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!grpName.trim()) return;
-    await db.studentGroups.put({
-      id: generateId('grp'),
-      name: grpName.trim(),
-      type: grpType,
-      description: grpDesc.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    });
-    setGrpName('');
-    setGrpDesc('');
-    setGroupModalOpen(false);
-    showToast('تشکل / گروه جدید ایجاد شد');
+    const values = { name: grpName.trim(), type: grpType, description: grpDesc.trim() || undefined };
+    if (editingGroup) await db.studentGroups.update(editingGroup, values);
+    else await db.studentGroups.put({ id: generateId('grp'), ...values, createdAt: new Date().toISOString() });
+    setGrpName(''); setGrpDesc(''); setEditingGroup(null); setGroupModalOpen(false);
+    showToast(editingGroup ? 'مشخصات گروه ویرایش شد.' : 'تشکل / گروه جدید ایجاد شد');
   };
 
   const handlePrintStudents = () => {
@@ -320,7 +323,7 @@ export const StudentsModule: React.FC<ModuleProps> = () => {
           {tab === 'groups' && (
             <button onClick={() => setGroupModalOpen(true)} className="btn-primary text-xs">
               <Plus className="w-4 h-4" />
-              ایجاد گروه / تشکل
+              {editingGroup ? 'ذخیره تغییرات' : 'ایجاد گروه'} / تشکل
             </button>
           )}
         </div>
@@ -468,6 +471,8 @@ export const StudentsModule: React.FC<ModuleProps> = () => {
                     </p>
                   </div>
                 </div>
+                <div className="flex items-center gap-1">
+                <button onClick={() => openClassEditor(cls)} className="p-1.5 rounded-lg hover:bg-brand-50 text-brand-700" title="ویرایش کلاس"><Edit3 className="w-4 h-4" /></button>
                 <button
                   onClick={async () => {
                     if (!window.confirm(`حذف کلاس ${cls.name}؟`)) return;
@@ -478,6 +483,7 @@ export const StudentsModule: React.FC<ModuleProps> = () => {
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
+                </div>
               </div>
             );
           })}
@@ -501,6 +507,8 @@ export const StudentsModule: React.FC<ModuleProps> = () => {
                       <p className="text-xs text-slate-500 mt-1">{grp.description}</p>
                     )}
                   </div>
+                  <div className="flex items-center gap-1">
+                  <button onClick={() => openGroupEditor(grp)} className="p-1.5 rounded-lg hover:bg-brand-50 text-brand-700" title="ویرایش گروه"><Edit3 className="w-4 h-4" /></button>
                   <button
                     onClick={async () => {
                       if (!window.confirm(`حذف گروه ${grp.name}؟`)) return;
@@ -511,6 +519,7 @@ export const StudentsModule: React.FC<ModuleProps> = () => {
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
+                  </div>
                 </div>
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
                   <div className="text-xs font-bold text-slate-500 mb-2">
@@ -672,7 +681,7 @@ export const StudentsModule: React.FC<ModuleProps> = () => {
       </Modal>
 
       {/* Add Class Modal */}
-      <Modal open={classModalOpen} onClose={() => setClassModalOpen(false)} title="افزودن کلاس جدید">
+      <Modal open={classModalOpen} onClose={() => { setClassModalOpen(false); setEditingClass(null); }} title={editingClass ? 'ویرایش کلاس' : 'افزودن کلاس جدید'}>
         <form onSubmit={saveClass} className="space-y-4">
           <div>
             <label className="label-text">نام کلاس *</label>
@@ -706,14 +715,14 @@ export const StudentsModule: React.FC<ModuleProps> = () => {
               انصراف
             </button>
             <button type="submit" className="btn-primary">
-              ثبت کلاس
+              {editingClass ? 'ذخیره تغییرات' : 'ثبت کلاس'}
             </button>
           </div>
         </form>
       </Modal>
 
       {/* Add Group Modal */}
-      <Modal open={groupModalOpen} onClose={() => setGroupModalOpen(false)} title="ایجاد تشکل یا گروه دانش‌آموزی">
+      <Modal open={groupModalOpen} onClose={() => { setGroupModalOpen(false); setEditingGroup(null); }} title={editingGroup ? 'ویرایش گروه / تشکل' : 'ایجاد تشکل یا گروه دانش‌آموزی'}>
         <form onSubmit={saveGroup} className="space-y-4">
           <div>
             <label className="label-text">نام گروه / تشکل *</label>
