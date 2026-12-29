@@ -5,6 +5,7 @@ import {
   BookOpen,
   Download,
   Plus,
+  Pencil,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -40,6 +41,8 @@ export const AwardsAndTemplatesModule: React.FC<ModuleProps> = ({
 
   const [tab, setTab] = useState<'certificates' | 'templates'>('certificates');
   const [tplModalOpen, setTplModalOpen] = useState(false);
+  const [editingAwardId, setEditingAwardId] = useState<string | null>(null);
+  const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
 
   // Certificate Designer state
   const [studentId, setStudentId] = useState('');
@@ -103,14 +106,23 @@ export const AwardsAndTemplatesModule: React.FC<ModuleProps> = ({
     }
   };
 
+  const openAwardEditor = (aw: AwardRecord) => {
+    setEditingAwardId(aw.id); setRecipientName(aw.recipientName); setStudentId(aw.studentId || '');
+    setClassLabel(aw.classLabel || ''); setTitle(aw.title); setRankLabel(aw.rankLabel || '');
+    setReason(aw.reason); setDate(aw.date); setCategory(aw.category); setTheme(aw.certificateTheme);
+    setTab('certificates');
+    window.setTimeout(() => document.getElementById('award-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  };
+
   const handleSaveAndExportCertificate = async () => {
     if (!recipientName.trim()) {
       showToast('نام دریافت‌کننده لوح تقدیر را وارد کنید.', 'error');
       return;
     }
 
+    const existingAward = editingAwardId ? awards.find((item) => item.id === editingAwardId) : undefined;
     const record: AwardRecord = {
-      id: generateId('awd'),
+      id: editingAwardId || generateId('awd'),
       title: title.trim() || 'تقدیرنامه پرورشی',
       recipientName: recipientName.trim(),
       studentId: studentId || undefined,
@@ -120,9 +132,11 @@ export const AwardsAndTemplatesModule: React.FC<ModuleProps> = ({
       category,
       rankLabel: rankLabel.trim() || undefined,
       certificateTheme: theme,
-      createdAt: new Date().toISOString(),
+      createdAt: existingAward?.createdAt || new Date().toISOString(),
     };
-    await db.awards.put(record);
+    if (editingAwardId) await db.awards.update(editingAwardId, record);
+    else await db.awards.put(record);
+    setEditingAwardId(null);
 
     const blob = await exportCertificatePNG({
       schoolName: settings?.schoolName || 'معاونت پرورشی مدرسه',
@@ -158,27 +172,20 @@ export const AwardsAndTemplatesModule: React.FC<ModuleProps> = ({
     showToast('تصویر لوح تقدیر مجدداً تولید و دانلود شد');
   };
 
+  const openTemplateEditor = (tpl: (typeof templates)[number]) => {
+    setEditingTemplateId(tpl.id); setTplTitle(tpl.title); setTplCat(tpl.category); setTplDesc(tpl.description);
+    setTplSteps(tpl.steps.join('\n')); setTplModalOpen(true);
+  };
+
   const handleSaveTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tplTitle.trim()) return;
-    await db.templates.put({
-      id: generateId('tpl'),
-      title: tplTitle.trim(),
-      category: tplCat,
-      description: tplDesc.trim(),
-      steps: tplSteps
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean),
-      estimatedDuration: 'متغیر',
-      tags: ['قالب اختصاصی'],
-      isCustom: true,
-    });
-    setTplTitle('');
-    setTplDesc('');
-    setTplSteps('');
-    setTplModalOpen(false);
-    showToast('قالب اجرایی جدید به بانک ایده‌ها اضافه شد');
+    const existing = editingTemplateId ? templates.find((item) => item.id === editingTemplateId) : undefined;
+    const values = { title: tplTitle.trim(), category: tplCat, description: tplDesc.trim(), steps: tplSteps.split('\n').map((s) => s.trim()).filter(Boolean) };
+    if (editingTemplateId) await db.templates.update(editingTemplateId, values);
+    else await db.templates.put({ id: generateId('tpl'), ...values, estimatedDuration: 'متغیر', tags: ['قالب اختصاصی'], isCustom: true });
+    setTplTitle(''); setTplDesc(''); setTplSteps(''); setEditingTemplateId(null); setTplModalOpen(false);
+    showToast(editingTemplateId ? 'قالب اجرایی ویرایش شد.' : 'قالب اجرایی جدید به بانک ایده‌ها اضافه شد');
   };
 
   return (
@@ -223,7 +230,7 @@ export const AwardsAndTemplatesModule: React.FC<ModuleProps> = ({
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Controls */}
-            <div className="lg:col-span-5 glass-card p-5 space-y-3.5">
+            <div id="award-editor" className="lg:col-span-5 glass-card p-5 space-y-3.5">
               <h3 className="font-bold text-sm">طراحی و صدور فوری لوح تقدیر</h3>
 
               {students.length > 0 && (
@@ -328,7 +335,7 @@ export const AwardsAndTemplatesModule: React.FC<ModuleProps> = ({
                 className="btn-primary w-full"
               >
                 <Download className="w-4 h-4" />
-                ثبت در آرشیو و دانلود فایل چاپی PNG (کیفیت A4)
+                {editingAwardId ? 'ذخیره اصلاحات و دانلود مجدد لوح' : 'ثبت در آرشیو و دانلود فایل چاپی PNG (کیفیت A4)'}
               </button>
             </div>
 
@@ -366,6 +373,7 @@ export const AwardsAndTemplatesModule: React.FC<ModuleProps> = ({
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
+                      <button onClick={() => openAwardEditor(aw)} className="p-1.5 rounded-lg hover:bg-brand-100 text-brand-700" title="ویرایش تقدیرنامه"><Pencil className="w-4 h-4" /></button>
                       <button
                         onClick={() => handleRedownloadAward(aw)}
                         className="p-1.5 rounded-lg hover:bg-brand-100 text-brand-700"
@@ -374,7 +382,7 @@ export const AwardsAndTemplatesModule: React.FC<ModuleProps> = ({
                         <Download className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => db.awards.delete(aw.id)}
+                        onClick={() => { if (window.confirm('این تقدیرنامه از آرشیو حذف شود؟')) db.awards.delete(aw.id); }}
                         className="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"
                         title="حذف"
                       >
@@ -401,12 +409,15 @@ export const AwardsAndTemplatesModule: React.FC<ModuleProps> = ({
                     <span className="text-[11px] font-bold">{tpl.estimatedDuration}</span>
                   </div>
                   {tpl.isCustom && (
+                    <div className="flex items-center gap-1">
+                    <button onClick={() => openTemplateEditor(tpl)} className="text-brand-700 hover:bg-brand-50 p-1 rounded-lg" title="ویرایش قالب"><Pencil className="w-3.5 h-3.5" /></button>
                     <button
-                      onClick={() => db.templates.delete(tpl.id)}
+                      onClick={() => { if (window.confirm('این قالب اختصاصی حذف شود؟')) db.templates.delete(tpl.id); }}
                       className="text-rose-500 hover:bg-rose-50 p-1 rounded-lg"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
+                    </div>
                   )}
                 </div>
                 <h3 className="font-bold text-base mt-2">{tpl.title}</h3>
@@ -447,8 +458,8 @@ export const AwardsAndTemplatesModule: React.FC<ModuleProps> = ({
       {/* Add Custom Template Modal */}
       <Modal
         open={tplModalOpen}
-        onClose={() => setTplModalOpen(false)}
-        title="ثبت قالب اجرایی جدید"
+        onClose={() => { setTplModalOpen(false); setEditingTemplateId(null); }}
+        title={editingTemplateId ? 'ویرایش قالب اجرایی' : 'ثبت قالب اجرایی جدید'}
       >
         <form onSubmit={handleSaveTemplate} className="space-y-4">
           <div>
@@ -484,7 +495,7 @@ export const AwardsAndTemplatesModule: React.FC<ModuleProps> = ({
               انصراف
             </button>
             <button type="submit" className="btn-primary">
-              ذخیره قالب
+              {editingTemplateId ? 'ذخیره تغییرات' : 'ذخیره قالب'}
             </button>
           </div>
         </form>
