@@ -46,7 +46,7 @@ export default defineConfig({
         globIgnores: ['version.json'],
         runtimeCaching: [
           {
-            urlPattern: /\\/version\\.json$/i,
+            urlPattern: /\/version\.json$/i,
             handler: 'NetworkOnly'
           },
           {
