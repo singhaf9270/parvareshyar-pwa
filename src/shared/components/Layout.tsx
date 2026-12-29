@@ -9,10 +9,13 @@ import {
   WifiOff,
   X,
   AlertTriangle,
+  Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 import type { AppModule, ModuleId } from '../../core/types/module';
 import type { AppSettings } from '../../core/types';
 import { formatJalaliReadable, getTodayJalaliString } from '../../core/jalali/jalali';
+import type { ReleaseInfo } from '../../core/hooks/useAppUpdate';
 
 interface LayoutProps {
   modules: AppModule[];
@@ -25,6 +28,9 @@ interface LayoutProps {
   canInstall: boolean;
   onInstallPWA: () => void;
   needsBackupWarning: boolean;
+  currentVersion: string;
+  update: ReleaseInfo | null;
+  onReloadForUpdate: () => void;
   children: React.ReactNode;
 }
 
@@ -45,9 +51,13 @@ export const Layout: React.FC<LayoutProps> = ({
   canInstall,
   onInstallPWA,
   needsBackupWarning,
+  currentVersion,
+  update,
+  onReloadForUpdate,
   children,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [updatesOpen, setUpdatesOpen] = useState(false);
   const activeMod = modules.find((m) => m.id === activeModuleId) ?? modules[0];
   const mobilePrimary = modules.filter((m) => m.showInMobileNav).slice(0, 4);
 
@@ -177,6 +187,20 @@ export const Layout: React.FC<LayoutProps> = ({
               <span>{formatJalaliReadable(getTodayJalaliString())}</span>
             </div>
 
+            <button
+              onClick={() => setUpdatesOpen(true)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-bold transition-colors ${
+                update
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
+                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+              title="نسخه و تغییرات برنامه"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{update ? 'نسخه جدید' : `نسخه ${currentVersion}`}</span>
+              {update && <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />}
+            </button>
+
             {!isOnline && (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-[11px] font-bold">
                 <WifiOff className="w-3 h-3" />
@@ -227,6 +251,83 @@ export const Layout: React.FC<LayoutProps> = ({
           {children}
         </main>
       </div>
+
+      {updatesOpen && (
+        <div
+          className="fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="release-dialog-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setUpdatesOpen(false);
+          }}
+        >
+          <section className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl">
+            <div className="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3">
+              <div>
+                <div className="inline-flex items-center gap-2 text-brand-700 dark:text-brand-300 text-xs font-bold mb-2">
+                  <Sparkles className="w-4 h-4" />
+                  مرکز به‌روزرسانی پرورشیار
+                </div>
+                <h3 id="release-dialog-title" className="text-xl font-black text-slate-900 dark:text-white">
+                  {update ? update.title || 'نسخه جدید منتشر شد' : 'اطلاعات نسخه برنامه'}
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  نسخه نصب‌شده: {currentVersion}
+                  {update ? ` • نسخه جدید: ${update.version}` : ''}
+                </p>
+              </div>
+              <button onClick={() => setUpdatesOpen(false)} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="بستن">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 sm:p-6 space-y-5">
+              {update ? (
+                <>
+                  {update.releaseDate && <p className="text-xs text-slate-500">تاریخ انتشار: {update.releaseDate}</p>}
+                  {!!update.features?.length && (
+                    <div>
+                      <h4 className="font-extrabold text-sm mb-2 text-slate-900 dark:text-white">امکانات جدید</h4>
+                      <ul className="space-y-2">
+                        {update.features.map((feature, index) => (
+                          <li key={index} className="flex gap-2 text-sm text-slate-700 dark:text-slate-300 leading-6">
+                            <span className="text-emerald-600 font-black">✓</span>{feature}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {!!update.fixes?.length && (
+                    <div>
+                      <h4 className="font-extrabold text-sm mb-2 text-slate-900 dark:text-white">بهبودها و رفع اشکال</h4>
+                      <ul className="space-y-2">
+                        {update.fixes.map((fix, index) => (
+                          <li key={index} className="flex gap-2 text-sm text-slate-700 dark:text-slate-300 leading-6">
+                            <span className="text-sky-600 font-black">•</span>{fix}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-3 text-xs leading-6 text-emerald-900 dark:text-emerald-200">
+                    برای دریافت نسخه جدید، دکمه به‌روزرسانی را بزنید. اطلاعات ذخیره‌شده شما در پایگاه داده محلی برنامه پاک نمی‌شود.
+                  </div>
+                  <button onClick={onReloadForUpdate} className="w-full flex items-center justify-center gap-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold py-3 text-sm">
+                    <RefreshCw className="w-4 h-4" />
+                    به‌روزرسانی و بارگذاری نسخه جدید
+                  </button>
+                </>
+              ) : (
+                <div className="text-sm text-slate-600 dark:text-slate-300 leading-7">
+                  <p>نسخه فعلی پرورشیار <strong>{currentVersion}</strong> است.</p>
+                  <p className="mt-2">هنگام اتصال به اینترنت، برنامه به‌صورت خودکار انتشار نسخه‌های جدید را بررسی می‌کند و امکانات و تغییرات هر نسخه را در همین قسمت نمایش می‌دهد.</p>
+                  <p className="mt-2 text-xs text-slate-500">بررسی نسخه‌ها هر پنج دقیقه و هنگام اتصال مجدد اینترنت انجام می‌شود.</p>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Mobile Slide-Over Navigation Drawer */}
       {drawerOpen && (
