@@ -70,7 +70,7 @@ const AppShell: React.FC = () => {
   if (booting) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 gap-3">
-        <img src="/icons/icon-192.svg" alt="پرورشیار" className="w-16 h-16 animate-pulse" />
+        <img src={`${import.meta.env.BASE_URL}icons/icon-192.svg`} alt="پرورشیار" className="w-16 h-16 animate-pulse" />
         <div className="font-bold text-brand-700 dark:text-brand-300 text-sm">
           در حال آماده‌سازی دفتر آفلاین پرورشیار...
         </div>
