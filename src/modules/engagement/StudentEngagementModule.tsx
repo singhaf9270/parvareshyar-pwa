@@ -6,6 +6,7 @@ import {
   Heart,
   Image as ImageIcon,
   Plus,
+  Pencil,
   Printer,
   Sparkles,
   Star,
@@ -53,6 +54,10 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
 
   const [tab, setTab] = useState<'league' | 'roles' | 'deeds'>('league');
   const [leagueMonthFilter, setLeagueMonthFilter] = useState<string>('all');
+  const [editingLeaguePointId, setEditingLeaguePointId] = useState<string | null>(null);
+  const [editingRoleId, setEditingRoleId] = useState<string | null>(null);
+  const [editingDeedId, setEditingDeedId] = useState<string | null>(null);
+  const [editingHonorId, setEditingHonorId] = useState<string | null>(null);
 
   // League quick award form
   const [awardClassId, setAwardClassId] = useState('');
@@ -128,19 +133,11 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
       return;
     }
     const cls = classrooms.find((c) => c.id === targetClassId);
-    await db.leaguePoints.put({
-      id: generateId('lgp'),
-      classId: targetClassId,
-      className: cls?.name || 'کلاس',
-      criterion: awardCriterion,
-      points: Number(awardPoints) || 0,
-      date: getTodayJalaliString(),
-      monthKey: currentMonthKey,
-      note: awardNote.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    });
-    setAwardNote('');
-    showToast(`+${toPersianDigits(awardPoints)} امتیاز برای کلاس ${cls?.name} ثبت شد!`);
+    const values = { classId: targetClassId, className: cls?.name || 'کلاس', criterion: awardCriterion, points: Number(awardPoints) || 0, note: awardNote.trim() || undefined };
+    if (editingLeaguePointId) await db.leaguePoints.update(editingLeaguePointId, values);
+    else await db.leaguePoints.put({ id: generateId('lgp'), ...values, date: getTodayJalaliString(), monthKey: currentMonthKey, createdAt: new Date().toISOString() });
+    setAwardNote(''); setEditingLeaguePointId(null);
+    showToast(editingLeaguePointId ? 'امتیاز ویرایش شد.' : `+${toPersianDigits(awardPoints)} امتیاز برای کلاس ${cls?.name} ثبت شد!`);
   };
 
   const handleExportLeaguePoster = async () => {
@@ -172,24 +169,19 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
     );
   };
 
+  const openRoleEditor = (role: (typeof studentRoles)[number]) => {
+    setEditingRoleId(role.id); setRoleTitle(role.roleTitle); setRoleStudentId(role.studentId || '');
+    setRoleStudentName(role.studentName); setRoleClassLabel(role.classLabel); setRoleModalOpen(true);
+  };
+
   const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!roleStudentName.trim()) return;
-    await db.studentRoles.put({
-      id: generateId('rol'),
-      roleTitle,
-      studentId: roleStudentId || undefined,
-      studentName: roleStudentName.trim(),
-      classLabel: roleClassLabel.trim() || '-',
-      monthLabel: currentMonthLabel,
-      active: true,
-      createdAt: new Date().toISOString(),
-    });
-    setRoleStudentId('');
-    setRoleStudentName('');
-    setRoleClassLabel('');
-    setRoleModalOpen(false);
-    showToast('مسئولیت دانش‌آموزی ثبت شد');
+    const values = { roleTitle, studentId: roleStudentId || undefined, studentName: roleStudentName.trim(), classLabel: roleClassLabel.trim() || '-' };
+    if (editingRoleId) await db.studentRoles.update(editingRoleId, values);
+    else await db.studentRoles.put({ id: generateId('rol'), ...values, monthLabel: currentMonthLabel, active: true, createdAt: new Date().toISOString() });
+    setRoleStudentId(''); setRoleStudentName(''); setRoleClassLabel(''); setEditingRoleId(null); setRoleModalOpen(false);
+    showToast(editingRoleId ? 'مسئولیت دانش‌آموزی ویرایش شد.' : 'مسئولیت دانش‌آموزی ثبت شد');
   };
 
   const printMissionCards = () => {
@@ -218,44 +210,33 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
     });
   };
 
+  const openDeedEditor = (deed: (typeof goodDeeds)[number]) => {
+    setEditingDeedId(deed.id); setDeedText(deed.text); setDeedStudentName(deed.studentName || ''); setDeedAnonymous(deed.isAnonymous); setDeedModalOpen(true);
+  };
+
   const handleSaveDeed = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!deedText.trim()) return;
-    await db.goodDeeds.put({
-      id: generateId('gd'),
-      text: deedText.trim(),
-      studentName: deedAnonymous ? undefined : deedStudentName.trim() || undefined,
-      isAnonymous: deedAnonymous,
-      date: getTodayJalaliString(),
-      readInMorning: false,
-      createdAt: new Date().toISOString(),
-    });
-    setDeedText('');
-    setDeedStudentName('');
-    setDeedAnonymous(false);
-    setDeedModalOpen(false);
-    showToast('کار خوب جدید در صندوق ثبت شد ❤️');
+    const values = { text: deedText.trim(), studentName: deedAnonymous ? undefined : deedStudentName.trim() || undefined, isAnonymous: deedAnonymous };
+    if (editingDeedId) await db.goodDeeds.update(editingDeedId, values);
+    else await db.goodDeeds.put({ id: generateId('gd'), ...values, date: getTodayJalaliString(), readInMorning: false, createdAt: new Date().toISOString() });
+    setDeedText(''); setDeedStudentName(''); setDeedAnonymous(false); setEditingDeedId(null); setDeedModalOpen(false);
+    showToast(editingDeedId ? 'یادداشت کار خوب ویرایش شد.' : 'کار خوب جدید در صندوق ثبت شد ❤️');
+  };
+
+  const openHonorEditor = (entry: (typeof honorWall)[number]) => {
+    setEditingHonorId(entry.id); setHonorBadge(entry.badgeTitle); setHonorStudentId(entry.studentId || '');
+    setHonorStudentName(entry.studentName); setHonorClassLabel(entry.classLabel); setHonorReason(entry.reason); setHonorModalOpen(true);
   };
 
   const handleSaveHonor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!honorStudentName.trim()) return;
-    await db.honorWall.put({
-      id: generateId('hnr'),
-      badgeTitle: honorBadge,
-      studentId: honorStudentId || undefined,
-      studentName: honorStudentName.trim(),
-      classLabel: honorClassLabel.trim() || '-',
-      reason: honorReason.trim() || `برگزیده محور ${honorBadge}`,
-      date: getTodayJalaliString(),
-      createdAt: new Date().toISOString(),
-    });
-    setHonorStudentId('');
-    setHonorStudentName('');
-    setHonorClassLabel('');
-    setHonorReason('');
-    setHonorModalOpen(false);
-    showToast('دانش‌آموز با افتخار روی دیوار افتخار مدرسه ثبت شد!');
+    const values = { badgeTitle: honorBadge, studentId: honorStudentId || undefined, studentName: honorStudentName.trim(), classLabel: honorClassLabel.trim() || '-', reason: honorReason.trim() || `برگزیده محور ${honorBadge}` };
+    if (editingHonorId) await db.honorWall.update(editingHonorId, values);
+    else await db.honorWall.put({ id: generateId('hnr'), ...values, date: getTodayJalaliString(), createdAt: new Date().toISOString() });
+    setHonorStudentId(''); setHonorStudentName(''); setHonorClassLabel(''); setHonorReason(''); setEditingHonorId(null); setHonorModalOpen(false);
+    showToast(editingHonorId ? 'اطلاعات دیوار افتخار ویرایش شد.' : 'دانش‌آموز با افتخار روی دیوار افتخار مدرسه ثبت شد!');
   };
 
   return (
@@ -470,8 +451,9 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="font-black text-emerald-600">+{toPersianDigits(rec.points)}</span>
+                      <button onClick={() => { setEditingLeaguePointId(rec.id); setAwardClassId(rec.classId); setAwardCriterion(rec.criterion); setAwardPoints(rec.points); setAwardNote(rec.note || ''); }} className="text-brand-700 hover:text-brand-900" title="ویرایش امتیاز"><Pencil className="w-3.5 h-3.5" /></button>
                       <button
-                        onClick={() => db.leaguePoints.delete(rec.id)}
+                        onClick={() => { if (window.confirm('این امتیاز حذف شود؟')) db.leaguePoints.delete(rec.id); }}
                         className="text-slate-400 hover:text-rose-500"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -530,12 +512,15 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
                         {role.classLabel} • دوره: {role.monthLabel}
                       </div>
                     </div>
+                    <div className="flex items-center gap-1">
+                    <button onClick={() => openRoleEditor(role)} className="p-1.5 text-brand-700 hover:bg-brand-50 rounded-lg" title="ویرایش مسئولیت"><Pencil className="w-4 h-4" /></button>
                     <button
-                      onClick={() => db.studentRoles.delete(role.id)}
+                      onClick={() => { if (window.confirm('این مسئولیت حذف شود؟')) db.studentRoles.delete(role.id); }}
                       className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
+                    </div>
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
                     <button
@@ -630,6 +615,7 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
                         {formatJalaliReadable(d.date)}
                       </span>
                       <div className="flex items-center gap-2">
+                        <button onClick={() => openDeedEditor(d)} className="text-brand-700" title="ویرایش یادداشت"><Pencil className="w-3.5 h-3.5" /></button>
                         <button
                           onClick={() =>
                             db.goodDeeds.update(d.id, { readInMorning: !d.readInMorning })
@@ -640,7 +626,7 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
                           {d.readInMorning ? 'خوانده شد ✓' : 'تیک قرائت صبحگاه'}
                         </button>
                         <button
-                          onClick={() => db.goodDeeds.delete(d.id)}
+                          onClick={() => { if (window.confirm('این یادداشت حذف شود؟')) db.goodDeeds.delete(d.id); }}
                           className="text-rose-500"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -712,8 +698,9 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
                       >
                         صدور لوح تقدیر
                       </button>
+                      <button onClick={() => openHonorEditor(h)} className="text-brand-700 p-1" title="ویرایش افتخار"><Pencil className="w-3.5 h-3.5" /></button>
                       <button
-                        onClick={() => db.honorWall.delete(h.id)}
+                        onClick={() => { if (window.confirm('این افتخار حذف شود؟')) db.honorWall.delete(h.id); }}
                         className="text-rose-500 p-1"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -728,7 +715,7 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
       )}
 
       {/* Assign Role Modal */}
-      <Modal open={roleModalOpen} onClose={() => setRoleModalOpen(false)} title="واگذاری مسئولیت ماهانه دانش‌آموز">
+      <Modal open={roleModalOpen} onClose={() => { setRoleModalOpen(false); setEditingRoleId(null); }} title={editingRoleId ? 'ویرایش مسئولیت دانش‌آموز' : 'واگذاری مسئولیت ماهانه دانش‌آموز'}>
         <form onSubmit={handleSaveRole} className="space-y-4">
           <div>
             <label className="label-text">عنوان مسئولیت</label>
@@ -793,14 +780,14 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
               انصراف
             </button>
             <button type="submit" className="btn-primary">
-              ثبت مسئولیت
+              {editingRoleId ? 'ذخیره تغییرات' : 'ثبت مسئولیت'}
             </button>
           </div>
         </form>
       </Modal>
 
       {/* Good Deed Modal */}
-      <Modal open={deedModalOpen} onClose={() => setDeedModalOpen(false)} title="ثبت یادداشت در صندوق کارهای خوب">
+      <Modal open={deedModalOpen} onClose={() => { setDeedModalOpen(false); setEditingDeedId(null); }} title={editingDeedId ? 'ویرایش یادداشت کار خوب' : 'ثبت یادداشت در صندوق کارهای خوب'}>
         <form onSubmit={handleSaveDeed} className="space-y-4">
           <div>
             <label className="label-text">امروز چه کار خوبی دیدی؟ *</label>
@@ -837,14 +824,14 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
               انصراف
             </button>
             <button type="submit" className="btn-primary">
-              ثبت در صندوق
+              {editingDeedId ? 'ذخیره تغییرات' : 'ثبت در صندوق'}
             </button>
           </div>
         </form>
       </Modal>
 
       {/* Honor Wall Modal */}
-      <Modal open={honorModalOpen} onClose={() => setHonorModalOpen(false)} title="ثبت دانش‌آموز روی دیوار افتخار مدرسه">
+      <Modal open={honorModalOpen} onClose={() => { setHonorModalOpen(false); setEditingHonorId(null); }} title={editingHonorId ? 'ویرایش افتخار دانش‌آموز' : 'ثبت دانش‌آموز روی دیوار افتخار مدرسه'}>
         <form onSubmit={handleSaveHonor} className="space-y-4">
           <div>
             <label className="label-text">عنوان افتخار</label>
@@ -918,7 +905,7 @@ export const StudentEngagementModule: React.FC<ModuleProps> = ({ onNavigate }) =
               انصراف
             </button>
             <button type="submit" className="btn-primary">
-              ثبت روی دیوار افتخار
+              {editingHonorId ? 'ذخیره تغییرات' : 'ثبت روی دیوار افتخار'}
             </button>
           </div>
         </form>
