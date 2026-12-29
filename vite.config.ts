@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // GitHub Pages serves this project from /parvareshyar-pwa/, not the domain root.
+  base: '/parvareshyar-pwa/',
   plugins: [
     react(),
     VitePWA({
@@ -14,20 +16,21 @@ export default defineConfig({
         description: 'سامانه جامع، ماژولار و آفلاین مدیریت فعالیت‌های پرورشی، تقویم مناسبت‌ها، مسابقات و دانش‌آموزان مدارس',
         lang: 'fa',
         dir: 'rtl',
-        start_url: '/',
+        start_url: './',
+        scope: './',
         display: 'standalone',
         orientation: 'any',
         theme_color: '#0f766e',
         background_color: '#f8fafc',
         icons: [
           {
-            src: '/icons/icon-192.svg',
+            src: 'icons/icon-192.svg',
             sizes: '192x192',
             type: 'image/svg+xml',
             purpose: 'any maskable'
           },
           {
-            src: '/icons/icon-512.svg',
+            src: 'icons/icon-512.svg',
             sizes: '512x512',
             type: 'image/svg+xml',
             purpose: 'any maskable'
