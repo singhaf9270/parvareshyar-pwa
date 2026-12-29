@@ -3,10 +3,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Award,
   CheckCircle2,
-  Download,
+  GitBranch,
   Image as ImageIcon,
+  Layers,
   Plus,
-  Share2,
   Shuffle,
   Trash2,
   Trophy,
@@ -16,8 +16,14 @@ import { db } from '../../core/db/database';
 import {
   computeLeagueStandings,
   computeScoringRankings,
+  computeSwissStandings,
+  generateDoubleEliminationBracket,
+  generateGroupStage,
   generateKnockoutBracket,
+  generateKnockoutFromGroups,
   generateLeagueSchedule,
+  generateNextSwissRound,
+  updateDoubleEliminationMatchScore,
   updateKnockoutMatchScore,
 } from './tournamentEngine';
 import {
@@ -52,9 +58,21 @@ const CATEGORY_LABELS: Record<TournamentCategory, string> = {
 };
 
 const FORMAT_LABELS: Record<TournamentFormat, string> = {
-  knockout: 'حذفی تک‌مرحله‌ای (جدول درختی)',
-  league: 'لیگ / دوره‌ای (جدول امتیازات)',
+  knockout: 'تک‌حذفی (جدول درختی + رده‌بندی)',
+  double_elimination: 'دوحذفی (جدول برندگان و بازندگان)',
+  league: 'لیگ دوره‌ای (تک یا رفت‌وبرگشت)',
+  group_knockout: 'گروهی + حذفی (جام‌جهانی / فوتسال)',
+  swiss: 'سیستم سوئیسی (شطرنج / بدون حذف)',
   scoring: 'امتیازی / داوری فردی (قرآنی، هنری، علمی)',
+};
+
+const FORMAT_SHORT: Record<TournamentFormat, string> = {
+  knockout: 'تک‌حذفی',
+  double_elimination: 'دوحذفی',
+  league: 'لیگ',
+  group_knockout: 'گروهی+حذفی',
+  swiss: 'سوئیسی',
+  scoring: 'امتیازی',
 };
 
 export const TournamentsModule: React.FC<ModuleProps> = ({
@@ -64,7 +82,8 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
 }) => {
   const { showToast } = useToast();
   const settings = useLiveQuery(() => db.settings.get('default'));
-  const tournaments = useLiveQuery(() => db.tournaments.orderBy('createdAt').reverse().toArray()) ?? [];
+  const tournaments =
+    useLiveQuery(() => db.tournaments.orderBy('createdAt').reverse().toArray()) ?? [];
   const students = useLiveQuery(() => db.students.toArray()) ?? [];
   const classrooms = useLiveQuery(() => db.classrooms.toArray()) ?? [];
 
@@ -72,6 +91,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
   const [createOpen, setCreateOpen] = useState(false);
   const [participantModalOpen, setParticipantModalOpen] = useState(false);
   const [editingMatch, setEditingMatch] = useState<MatchItem | null>(null);
+  const [groupViewTab, setGroupViewTab] = useState<'groups' | 'knockout'>('groups');
 
   // Create Tournament form state
   const [title, setTitle] = useState('');
@@ -79,6 +99,10 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
   const [format, setFormat] = useState<TournamentFormat>('knockout');
   const [startDate, setStartDate] = useState(getTodayJalaliString());
   const [isTeamBased, setIsTeamBased] = useState(false);
+  const [doubleRoundRobin, setDoubleRoundRobin] = useState(false);
+  const [includeThirdPlace, setIncludeThirdPlace] = useState(true);
+  const [groupCount, setGroupCount] = useState(2);
+  const [totalSwissRounds, setTotalSwissRounds] = useState(4);
   const [description, setDescription] = useState('');
 
   // Add Participant state
@@ -103,10 +127,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     [tournaments, selectedId]
   );
 
-  const classMap = useMemo(
-    () => new Map(classrooms.map((c) => [c.id, c.name])),
-    [classrooms]
-  );
+  const classMap = useMemo(() => new Map(classrooms.map((c) => [c.id, c.name])), [classrooms]);
 
   const participantMap = useMemo(() => {
     if (!activeTournament) return new Map<string, TournamentParticipant>();
@@ -118,10 +139,33 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     return computeLeagueStandings(activeTournament.participants, activeTournament.matches);
   }, [activeTournament]);
 
+  const swissStandings = useMemo(() => {
+    if (!activeTournament || activeTournament.format !== 'swiss') return [];
+    return computeSwissStandings(activeTournament.participants, activeTournament.matches);
+  }, [activeTournament]);
+
   const scoringRankings = useMemo(() => {
     if (!activeTournament || activeTournament.format !== 'scoring') return [];
     return computeScoringRankings(activeTournament.participants, activeTournament.scores);
   }, [activeTournament]);
+
+  const groupStandingsList = useMemo(() => {
+    if (!activeTournament || activeTournament.format !== 'group_knockout' || !activeTournament.groups)
+      return [];
+    return activeTournament.groups.map((g) => {
+      const gParts = g.participantIds
+        .map((id) => participantMap.get(id))
+        .filter((p): p is TournamentParticipant => Boolean(p));
+      const gMatches = activeTournament.matches.filter(
+        (m) => m.stage === 'group' && m.groupName === g.name
+      );
+      return {
+        group: g,
+        standings: computeLeagueStandings(gParts, gMatches),
+        matches: gMatches,
+      };
+    });
+  }, [activeTournament, participantMap]);
 
   const handleCreateTournament = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,10 +181,18 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
       startDate,
       description: description.trim(),
       isTeamBased,
+      doubleRoundRobin: format === 'league' ? doubleRoundRobin : false,
+      includeThirdPlace: format === 'knockout' ? includeThirdPlace : false,
+      groupCount: format === 'group_knockout' ? groupCount : undefined,
+      totalSwissRounds: format === 'swiss' ? totalSwissRounds : undefined,
+      currentSwissRound: format === 'swiss' ? 0 : undefined,
+      groups: [],
       participants: [],
       matches: [],
       scores: [],
       championId: null,
+      runnerUpId: null,
+      thirdPlaceId: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -149,7 +201,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     setTitle('');
     setDescription('');
     setCreateOpen(false);
-    showToast('مسابقه جدید ایجاد شد. اکنون شرکت‌کنندگان را اضافه کنید.');
+    showToast(`مسابقه «${FORMAT_SHORT[format]}» ایجاد شد. اکنون شرکت‌کنندگان را اضافه کنید.`);
   };
 
   const handleDeleteTournament = async (id: string) => {
@@ -163,7 +215,6 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     if (!activeTournament) return;
     const additions: TournamentParticipant[] = [];
 
-    // From selected students
     for (const sid of selectedStudentIds) {
       const st = students.find((s) => s.id === sid);
       if (!st) continue;
@@ -176,7 +227,6 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
       });
     }
 
-    // From manual entry (supports multi-line bulk entry!)
     if (manualName.trim()) {
       const lines = manualName
         .split('\n')
@@ -215,13 +265,35 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
 
   const handleGenerateDraw = async () => {
     if (!activeTournament) return;
-    if (activeTournament.participants.length < 2) {
-      showToast('برای قرعه‌کشی حداقل ۲ شرکت‌کننده نیاز است.', 'error');
-      return;
-    }
+    const count = activeTournament.participants.length;
+    const now = new Date().toISOString();
 
     if (activeTournament.format === 'knockout') {
+      if (count < 2) {
+        showToast('برای تک‌حذفی حداقل ۲ شرکت‌کننده نیاز است.', 'error');
+        return;
+      }
       const { matches, orderedParticipants } = generateKnockoutBracket(
+        activeTournament.participants,
+        true,
+        activeTournament.includeThirdPlace !== false
+      );
+      await db.tournaments.update(activeTournament.id, {
+        participants: orderedParticipants,
+        matches,
+        status: 'active',
+        championId: null,
+        runnerUpId: null,
+        thirdPlaceId: null,
+        updatedAt: now,
+      });
+      showToast('قرعه‌کشی تک‌حذفی انجام شد و جدول درختی آماده است!');
+    } else if (activeTournament.format === 'double_elimination') {
+      if (count < 3) {
+        showToast('برای مسابقات دوحذفی حداقل ۳ شرکت‌کننده نیاز است.', 'error');
+        return;
+      }
+      const { matches, orderedParticipants } = generateDoubleEliminationBracket(
         activeTournament.participants,
         true
       );
@@ -230,27 +302,129 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
         matches,
         status: 'active',
         championId: null,
-        updatedAt: new Date().toISOString(),
+        runnerUpId: null,
+        thirdPlaceId: null,
+        updatedAt: now,
       });
-      showToast('قرعه‌کشی تصادفی انجام شد و جدول حذفی آماده است!');
+      showToast('جدول دوحذفی (برندگان + بازندگان + فینال بزرگ) با موفقیت تولید شد!');
     } else if (activeTournament.format === 'league') {
-      const matches = generateLeagueSchedule(activeTournament.participants, true);
+      if (count < 2) {
+        showToast('برای لیگ حداقل ۲ شرکت‌کننده نیاز است.', 'error');
+        return;
+      }
+      const matches = generateLeagueSchedule(
+        activeTournament.participants,
+        true,
+        Boolean(activeTournament.doubleRoundRobin)
+      );
       await db.tournaments.update(activeTournament.id, {
         matches,
         status: 'active',
         championId: null,
-        updatedAt: new Date().toISOString(),
+        runnerUpId: null,
+        thirdPlaceId: null,
+        updatedAt: now,
       });
-      showToast(`برنامه ${toPersianDigits(matches.length)} بازی لیگ با موفقیت تولید شد!`);
+      showToast(
+        `برنامه ${toPersianDigits(matches.length)} بازی لیگ ${activeTournament.doubleRoundRobin ? '(رفت و برگشت)' : ''} تولید شد!`
+      );
+    } else if (activeTournament.format === 'group_knockout') {
+      if (count < 4) {
+        showToast('برای فرمت گروهی + حذفی حداقل ۴ تیم/شرکت‌کننده نیاز است.', 'error');
+        return;
+      }
+      const { groups, matches } = generateGroupStage(
+        activeTournament.participants,
+        activeTournament.groupCount || 2
+      );
+      await db.tournaments.update(activeTournament.id, {
+        groups,
+        matches,
+        status: 'active',
+        championId: null,
+        runnerUpId: null,
+        thirdPlaceId: null,
+        updatedAt: now,
+      });
+      setGroupViewTab('groups');
+      showToast(`قرعه‌کشی در ${toPersianDigits(groups.length)} گروه انجام شد و بازی‌های گروهی آماده است!`);
+    } else if (activeTournament.format === 'swiss') {
+      if (count < 3) {
+        showToast('برای سیستم سوئیسی حداقل ۳ شرکت‌کننده نیاز است.', 'error');
+        return;
+      }
+      const matches = generateNextSwissRound(activeTournament.participants, [], 1);
+      await db.tournaments.update(activeTournament.id, {
+        matches,
+        currentSwissRound: 1,
+        status: 'active',
+        championId: null,
+        runnerUpId: null,
+        thirdPlaceId: null,
+        updatedAt: now,
+      });
+      showToast('دور اول سیستم سوئیسی قرعه‌کشی شد!');
     }
   };
 
+  const handleGenerateNextSwiss = async () => {
+    if (!activeTournament || activeTournament.format !== 'swiss') return;
+    const curRound = activeTournament.currentSwissRound || 0;
+    const maxRounds = activeTournament.totalSwissRounds || 4;
+    if (curRound >= maxRounds) {
+      showToast('تمام دورهای پیش‌بینی‌شده این مسابقه انجام شده است.', 'info');
+      return;
+    }
+    const curMatches = activeTournament.matches.filter((m) => m.round === curRound && !m.isBye);
+    if (curMatches.some((m) => m.scoreA === null || m.scoreB === null)) {
+      showToast('ابتدا نتایج تمام بازی‌های دور فعلی را ثبت کنید تا قرعه‌کشی هم‌امتیازها دقیق باشد.', 'error');
+      return;
+    }
+    const nextRound = curRound + 1;
+    const updatedMatches = generateNextSwissRound(
+      activeTournament.participants,
+      activeTournament.matches,
+      nextRound
+    );
+    await db.tournaments.update(activeTournament.id, {
+      matches: updatedMatches,
+      currentSwissRound: nextRound,
+      updatedAt: new Date().toISOString(),
+    });
+    showToast(`قرعه‌کشی دور ${toPersianDigits(nextRound)} سیستم سوئیسی (هم‌امتیازها) انجام شد!`);
+  };
+
+  const handleAdvanceGroupsToKnockout = async () => {
+    if (!activeTournament || !activeTournament.groups?.length) return;
+    const updatedMatches = generateKnockoutFromGroups(
+      activeTournament.participants,
+      activeTournament.groups,
+      activeTournament.matches
+    );
+    await db.tournaments.update(activeTournament.id, {
+      matches: updatedMatches,
+      championId: null,
+      runnerUpId: null,
+      thirdPlaceId: null,
+      updatedAt: new Date().toISOString(),
+    });
+    setGroupViewTab('knockout');
+    showToast('تیم‌های اول و دوم هر گروه با چیدمان ضربدری به مرحله حذفی صعود کردند!');
+  };
+
   const openMatchEditor = (match: MatchItem) => {
-    if (!match.participantAId || !match.participantBId) return;
+    if (!match.participantAId || !match.participantBId || match.isBye || match.isDeadBye) return;
     setEditingMatch(match);
     setScoreAInput(match.scoreA !== null ? String(match.scoreA) : '0');
     setScoreBInput(match.scoreB !== null ? String(match.scoreB) : '0');
     setTieWinnerId(match.winnerId ?? '');
+  };
+
+  const matchNeedsTieWinner = (t: Tournament, m: MatchItem): boolean => {
+    if (t.format === 'knockout' || t.format === 'double_elimination') return true;
+    if (t.format === 'group_knockout' && (m.stage === 'knockout' || m.stage === 'third_place'))
+      return true;
+    return false;
   };
 
   const saveMatchResult = async (e: React.FormEvent) => {
@@ -260,12 +434,16 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     const sB = Number(scoreBInput);
     if (Number.isNaN(sA) || Number.isNaN(sB)) return;
 
+    const needsWinner = matchNeedsTieWinner(activeTournament, editingMatch);
+    if (needsWinner && sA === sB && !tieWinnerId) {
+      showToast('در مراحل حذفی هنگام تساوی، برنده (پنالتی / امتیاز طلایی) را انتخاب کنید.', 'error');
+      return;
+    }
+
+    const now = new Date().toISOString();
+
     if (activeTournament.format === 'knockout') {
-      if (sA === sB && !tieWinnerId) {
-        showToast('در مسابقات حذفی هنگام تساوی، برنده (مثلاً ضربات پنالتی/امتیاز طلایی) را انتخاب کنید.', 'error');
-        return;
-      }
-      const { matches, championId } = updateKnockoutMatchScore(
+      const res = updateKnockoutMatchScore(
         activeTournament.matches,
         editingMatch.id,
         sA,
@@ -273,12 +451,48 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
         tieWinnerId
       );
       await db.tournaments.update(activeTournament.id, {
-        matches,
-        championId,
-        status: championId ? 'completed' : 'active',
-        updatedAt: new Date().toISOString(),
+        matches: res.matches,
+        championId: res.championId,
+        runnerUpId: res.runnerUpId,
+        thirdPlaceId: res.thirdPlaceId,
+        status: res.championId ? 'completed' : 'active',
+        updatedAt: now,
+      });
+    } else if (activeTournament.format === 'double_elimination') {
+      const res = updateDoubleEliminationMatchScore(
+        activeTournament.matches,
+        editingMatch.id,
+        sA,
+        sB,
+        tieWinnerId
+      );
+      await db.tournaments.update(activeTournament.id, {
+        matches: res.matches,
+        championId: res.championId,
+        runnerUpId: res.runnerUpId,
+        thirdPlaceId: res.thirdPlaceId,
+        status: res.championId ? 'completed' : 'active',
+        updatedAt: now,
+      });
+    } else if (
+      activeTournament.format === 'group_knockout' &&
+      (editingMatch.stage === 'knockout' || editingMatch.stage === 'third_place')
+    ) {
+      const groupOnly = activeTournament.matches.filter((m) => m.stage === 'group');
+      const koOnly = activeTournament.matches.filter(
+        (m) => m.stage === 'knockout' || m.stage === 'third_place'
+      );
+      const res = updateKnockoutMatchScore(koOnly, editingMatch.id, sA, sB, tieWinnerId);
+      await db.tournaments.update(activeTournament.id, {
+        matches: [...groupOnly, ...res.matches],
+        championId: res.championId,
+        runnerUpId: res.runnerUpId,
+        thirdPlaceId: res.thirdPlaceId,
+        status: res.championId ? 'completed' : 'active',
+        updatedAt: now,
       });
     } else {
+      // League, Group Stage match, or Swiss match
       const updated = activeTournament.matches.map((m) =>
         m.id === editingMatch.id
           ? {
@@ -289,13 +503,43 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
             }
           : m
       );
-      const allPlayed = updated.every((m) => m.scoreA !== null && m.scoreB !== null);
-      const standings = computeLeagueStandings(activeTournament.participants, updated);
+
+      let championId = activeTournament.championId ?? null;
+      let runnerUpId = activeTournament.runnerUpId ?? null;
+      let thirdPlaceId = activeTournament.thirdPlaceId ?? null;
+      let status = activeTournament.status;
+
+      if (activeTournament.format === 'league') {
+        const allPlayed = updated.every((m) => m.scoreA !== null && m.scoreB !== null);
+        const st = computeLeagueStandings(activeTournament.participants, updated);
+        if (allPlayed && st.length > 0) {
+          status = 'completed';
+          championId = st[0]?.participantId ?? null;
+          runnerUpId = st[1]?.participantId ?? null;
+          thirdPlaceId = st[2]?.participantId ?? null;
+        }
+      } else if (activeTournament.format === 'swiss') {
+        const isFinalRound =
+          (activeTournament.currentSwissRound || 0) >= (activeTournament.totalSwissRounds || 4);
+        const allPlayed = updated
+          .filter((m) => !m.isBye)
+          .every((m) => m.scoreA !== null && m.scoreB !== null);
+        const st = computeSwissStandings(activeTournament.participants, updated);
+        if (isFinalRound && allPlayed && st.length > 0) {
+          status = 'completed';
+          championId = st[0]?.participantId ?? null;
+          runnerUpId = st[1]?.participantId ?? null;
+          thirdPlaceId = st[2]?.participantId ?? null;
+        }
+      }
+
       await db.tournaments.update(activeTournament.id, {
         matches: updated,
-        status: allPlayed ? 'completed' : 'active',
-        championId: allPlayed ? standings[0]?.participantId ?? null : null,
-        updatedAt: new Date().toISOString(),
+        status,
+        championId,
+        runnerUpId,
+        thirdPlaceId,
+        updatedAt: now,
       });
     }
 
@@ -320,6 +564,8 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
       scores: updatedScores,
       status: 'active',
       championId: ranked[0]?.score > 0 ? ranked[0].participant.id : null,
+      runnerUpId: ranked[1]?.score > 0 ? ranked[1].participant.id : null,
+      thirdPlaceId: ranked[2]?.score > 0 ? ranked[2].participant.id : null,
       updatedAt: new Date().toISOString(),
     });
   };
@@ -331,10 +577,42 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
       let blob: Blob;
       if (activeTournament.format === 'knockout') {
         if (activeTournament.matches.length === 0) {
-          showToast('ابتدا قرعه‌کشی جدول حذفی را انجام دهید.', 'error');
+          showToast('ابتدا قرعه‌کشی جدول را انجام دهید.', 'error');
           return;
         }
         blob = await exportKnockoutBracketPNG(activeTournament, schoolName);
+      } else if (activeTournament.format === 'double_elimination') {
+        // Export Podium & Finalists or Winners Bracket
+        const rows: { rank: number; name: string; sub?: string; primaryStat: string; secondaryStat?: string }[] = [];
+        const addIf = (rank: number, pid: string | null | undefined, label: string) => {
+          const p = pid ? participantMap.get(pid) : null;
+          if (p) rows.push({ rank, name: p.name, sub: p.classLabel, primaryStat: label });
+        };
+        addIf(1, activeTournament.championId, 'قهرمان (جدول دوحذفی)');
+        addIf(2, activeTournament.runnerUpId, 'نایب‌قهرمان');
+        addIf(3, activeTournament.thirdPlaceId, 'مقام سوم');
+
+        if (rows.length > 0) {
+          const used = new Set(rows.map((r) => r.name));
+          activeTournament.participants.forEach((p) => {
+            if (!used.has(p.name)) {
+              rows.push({
+                rank: rows.length + 1,
+                name: p.name,
+                sub: p.classLabel,
+                primaryStat: 'شرکت‌کننده',
+              });
+            }
+          });
+          blob = await exportStandingsPosterPNG(
+            activeTournament,
+            rows,
+            `نتایج رسمی مسابقات دوحذفی • ${CATEGORY_LABELS[activeTournament.category]}`,
+            schoolName
+          );
+        } else {
+          blob = await exportKnockoutBracketPNG(activeTournament, schoolName);
+        }
       } else if (activeTournament.format === 'league') {
         const rows = leagueStandings.map((r, idx) => ({
           rank: idx + 1,
@@ -349,6 +627,41 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
           `جدول رسمی رده‌بندی لیگ • ${CATEGORY_LABELS[activeTournament.category]}`,
           schoolName
         );
+      } else if (activeTournament.format === 'swiss') {
+        const rows = swissStandings.map((r, idx) => ({
+          rank: idx + 1,
+          name: r.name,
+          sub: r.classLabel,
+          primaryStat: `${toPersianDigits(r.points)} امتیاز`,
+          secondaryStat: `بوخهولتز ${toPersianDigits(r.buchholz)} | ${toPersianDigits(r.won)} برد`,
+        }));
+        blob = await exportStandingsPosterPNG(
+          activeTournament,
+          rows,
+          `رده‌بندی مسابقات سوئیسی (دور ${toPersianDigits(activeTournament.currentSwissRound || 0)})`,
+          schoolName
+        );
+      } else if (activeTournament.format === 'group_knockout') {
+        const hasKo = activeTournament.matches.some((m) => m.stage === 'knockout');
+        if (hasKo) {
+          blob = await exportKnockoutBracketPNG(activeTournament, schoolName);
+        } else {
+          const allRows = groupStandingsList.flatMap((g) =>
+            g.standings.map((r, idx) => ({
+              rank: idx + 1,
+              name: `${r.name} — ${g.group.name}`,
+              sub: r.classLabel,
+              primaryStat: `${toPersianDigits(r.points)} امتیاز`,
+              secondaryStat: `تفاضل ${toPersianDigits(r.goalDiff)}`,
+            }))
+          );
+          blob = await exportStandingsPosterPNG(
+            activeTournament,
+            allRows,
+            `رده‌بندی مرحله گروهی • ${CATEGORY_LABELS[activeTournament.category]}`,
+            schoolName
+          );
+        }
       } else {
         const rows = scoringRankings.map((r) => ({
           rank: r.rank,
@@ -381,18 +694,111 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     }
   };
 
-  const knockoutRounds = useMemo(() => {
-    if (!activeTournament || activeTournament.format !== 'knockout') return [];
-    const roundNums = Array.from(new Set(activeTournament.matches.map((m) => m.round))).sort(
-      (a, b) => a - b
+  // Helper to render any Knockout / Winners / Losers bracket columns cleanly
+  const renderBracketColumns = (
+    stageMatches: MatchItem[],
+    stageTitle: string,
+    isLosers = false
+  ) => {
+    const visibleMatches = stageMatches.filter((m) => !m.isDeadBye);
+    if (visibleMatches.length === 0) return null;
+
+    const roundNums = Array.from(new Set(visibleMatches.map((m) => m.round))).sort((a, b) => a - b);
+
+    return (
+      <div className="space-y-3">
+        <h4 className="font-bold text-xs text-slate-500">{stageTitle}</h4>
+        <div className="flex gap-5 min-w-max pb-2">
+          {roundNums.map((rNum, idx) => {
+            const colMatches = visibleMatches
+              .filter((m) => m.round === rNum)
+              .sort((a, b) => a.matchIndex - b.matchIndex);
+            const remaining = roundNums.length - 1 - idx;
+            const roundLabel = isLosers
+              ? remaining === 0
+                ? 'فینال بازندگان'
+                : `دور ${toPersianDigits(rNum)} بازندگان`
+              : remaining === 0
+                ? 'فینال'
+                : remaining === 1
+                  ? 'نیمه‌نهایی'
+                  : remaining === 2
+                    ? 'یک‌چهارم نهایی'
+                    : `دور ${toPersianDigits(rNum)}`;
+
+            return (
+              <div key={`${stageTitle}-${rNum}`} className="w-56 flex flex-col gap-3">
+                <div
+                  className={`text-center py-1.5 rounded-xl text-xs font-extrabold ${
+                    isLosers
+                      ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300'
+                      : 'bg-slate-100 dark:bg-slate-800 text-brand-700 dark:text-brand-300'
+                  }`}
+                >
+                  {roundLabel}
+                </div>
+                <div className="flex-1 flex flex-col justify-around gap-3.5">
+                  {colMatches.map((m) => {
+                    const pA = m.participantAId ? participantMap.get(m.participantAId) : null;
+                    const pB = m.participantBId ? participantMap.get(m.participantBId) : null;
+                    const playable = Boolean(pA && pB && !m.isBye);
+                    return (
+                      <div
+                        key={m.id}
+                        onClick={() => playable && openMatchEditor(m)}
+                        className={`rounded-2xl border overflow-hidden transition-all ${
+                          playable
+                            ? 'cursor-pointer hover:border-brand-500 hover:shadow-md'
+                            : 'opacity-80'
+                        } ${
+                          m.winnerId
+                            ? 'border-brand-400 dark:border-brand-700 bg-white dark:bg-slate-900'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900'
+                        }`}
+                      >
+                        <div
+                          className={`px-3 py-2 flex items-center justify-between text-xs border-b border-slate-100 dark:border-slate-800 ${
+                            m.winnerId && m.winnerId === m.participantAId
+                              ? 'bg-brand-50 dark:bg-brand-950/60 font-bold text-brand-800 dark:text-brand-200'
+                              : ''
+                          }`}
+                        >
+                          <span className="truncate">
+                            {pA?.name ?? (m.isBye ? 'استراحت' : 'در انتظار...')}
+                          </span>
+                          <span className="font-black text-sm">
+                            {m.scoreA !== null ? toPersianDigits(m.scoreA) : '-'}
+                          </span>
+                        </div>
+                        <div
+                          className={`px-3 py-2 flex items-center justify-between text-xs ${
+                            m.winnerId && m.winnerId === m.participantBId
+                              ? 'bg-brand-50 dark:bg-brand-950/60 font-bold text-brand-800 dark:text-brand-200'
+                              : ''
+                          }`}
+                        >
+                          <span className="truncate">
+                            {pB?.name ?? (m.isBye ? 'استراحت (صعود)' : 'در انتظار...')}
+                          </span>
+                          <span className="font-black text-sm">
+                            {m.scoreB !== null ? toPersianDigits(m.scoreB) : '-'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     );
-    return roundNums.map((r) => ({
-      round: r,
-      matches: activeTournament.matches
-        .filter((m) => m.round === r)
-        .sort((a, b) => a.matchIndex - b.matchIndex),
-    }));
-  }, [activeTournament]);
+  };
+
+  const thirdPlaceMatch = activeTournament?.matches.find((m) => m.stage === 'third_place');
+  const gfMatches =
+    activeTournament?.matches.filter((m) => m.stage === 'grand_final' && !m.isDeadBye) ?? [];
 
   return (
     <div className="space-y-5">
@@ -411,6 +817,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
             >
               <Trophy className="w-3.5 h-3.5 text-amber-400" />
               <span>{t.title}</span>
+              <span className="text-[10px] opacity-75">({FORMAT_SHORT[t.format] || t.format})</span>
             </button>
           ))}
         </div>
@@ -425,7 +832,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
           <Trophy className="w-12 h-12 mx-auto text-amber-400" />
           <h3 className="font-bold text-lg">هنوز مسابقه‌ای تعریف نشده است</h3>
           <p className="text-sm text-slate-500 max-w-md mx-auto">
-            مسابقات ورزشی (حذفی یا لیگ)، قرآنی، هنری یا علمی مدرسه را ایجاد کنید، قرعه‌کشی انجام دهید و پوستر حرفه‌ای جدول را در کانال مدرسه منتشر کنید.
+            انواع مسابقات تک‌حذفی، دوحذفی، لیگ (تک و رفت‌وبرگشت)، گروهی+حذفی، سوئیسی (شطرنج) و امتیازی (قرآنی/هنری) را ایجاد کنید و پوستر حرفه‌ای تولید نمایید.
           </p>
           <button onClick={() => setCreateOpen(true)} className="btn-primary">
             ساخت اولین مسابقه
@@ -440,7 +847,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-100 text-brand-800 dark:bg-brand-950/70 dark:text-brand-300">
                   {CATEGORY_LABELS[activeTournament.category]}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
                   {FORMAT_LABELS[activeTournament.format]}
                 </span>
                 <span className="text-xs text-slate-500">
@@ -467,7 +874,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
               {activeTournament.format !== 'scoring' && (
                 <button onClick={handleGenerateDraw} className="btn-secondary text-xs">
                   <Shuffle className="w-4 h-4 text-brand-600" />
-                  قرعه‌کشی و ساخت جدول
+                  {activeTournament.format === 'swiss' ? 'شروع / قرعه‌کشی دور ۱' : 'قرعه‌کشی و ساخت جدول'}
                 </button>
               )}
 
@@ -486,7 +893,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
             </div>
           </div>
 
-          {/* Champion Banner */}
+          {/* Champion & Podium Banner */}
           {activeTournament.championId && participantMap.get(activeTournament.championId) && (
             <div className="p-4 rounded-2xl bg-gradient-to-l from-amber-50 to-amber-100/70 dark:from-amber-950/50 dark:to-amber-900/30 border border-amber-300 dark:border-amber-700 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -495,10 +902,20 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
                 </div>
                 <div>
                   <div className="text-xs font-bold text-amber-800 dark:text-amber-300">
-                    قهرمان / نفر اول مسابقه
+                    سکو و برگزیدگان نهایی
                   </div>
-                  <div className="text-lg font-black text-slate-900 dark:text-white">
-                    {participantMap.get(activeTournament.championId)?.name}
+                  <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex flex-wrap gap-x-4 gap-y-1">
+                    <span>🥇 اول: {participantMap.get(activeTournament.championId)?.name}</span>
+                    {activeTournament.runnerUpId && participantMap.get(activeTournament.runnerUpId) && (
+                      <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                        🥈 دوم: {participantMap.get(activeTournament.runnerUpId)?.name}
+                      </span>
+                    )}
+                    {activeTournament.thirdPlaceId && participantMap.get(activeTournament.thirdPlaceId) && (
+                      <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                        🥉 سوم: {participantMap.get(activeTournament.thirdPlaceId)?.name}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -569,94 +986,146 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
             )}
           </div>
 
-          {/* FORMAT 1: KNOCKOUT BRACKET VIEW */}
+          {/* ================= FORMAT 1: SINGLE ELIMINATION KNOCKOUT ================= */}
           {activeTournament.format === 'knockout' && (
-            <div className="glass-card p-5 overflow-x-auto">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold text-sm">جدول حذفی مسابقات (برای ثبت نتیجه روی هر بازی کلیک کنید)</h3>
-              </div>
-
-              {knockoutRounds.length === 0 ? (
+            <div className="glass-card p-5 overflow-x-auto space-y-5">
+              {activeTournament.matches.length === 0 ? (
                 <div className="text-center py-10 text-sm text-slate-400">
                   پس از افزودن شرکت‌کنندگان، دکمه «قرعه‌کشی و ساخت جدول» را بزنید.
                 </div>
               ) : (
-                <div className="flex gap-6 min-w-max pb-2">
-                  {knockoutRounds.map((col, idx) => {
-                    const remaining = knockoutRounds.length - 1 - idx;
-                    const roundLabel =
-                      remaining === 0
-                        ? 'فینال'
-                        : remaining === 1
-                          ? 'نیمه‌نهایی'
-                          : remaining === 2
-                            ? 'یک‌چهارم نهایی'
-                            : `دور ${toPersianDigits(col.round)}`;
-                    return (
-                      <div key={col.round} className="w-60 flex flex-col gap-3">
-                        <div className="text-center py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-brand-700 dark:text-brand-300">
-                          {roundLabel}
+                <>
+                  {renderBracketColumns(
+                    activeTournament.matches.filter((m) => !m.stage || m.stage === 'knockout'),
+                    'جدول حذفی اصلی (برای ثبت نتیجه روی هر بازی کلیک کنید)'
+                  )}
+                  {thirdPlaceMatch && (
+                    <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+                      <h4 className="font-bold text-xs text-amber-700 dark:text-amber-300 mb-2">
+                        بازی رده‌بندی (تعیین مقام سوم و چهارم)
+                      </h4>
+                      <div
+                        onClick={() => openMatchEditor(thirdPlaceMatch)}
+                        className={`w-64 rounded-2xl border p-3 text-xs space-y-2 ${
+                          thirdPlaceMatch.participantAId && thirdPlaceMatch.participantBId
+                            ? 'cursor-pointer border-amber-300 hover:shadow-md bg-amber-50/40 dark:bg-amber-950/20'
+                            : 'border-slate-200 dark:border-slate-800 opacity-70'
+                        }`}
+                      >
+                        <div className="flex justify-between font-bold">
+                          <span>
+                            {thirdPlaceMatch.participantAId
+                              ? participantMap.get(thirdPlaceMatch.participantAId)?.name
+                              : 'بازنده نیمه‌نهایی ۱'}
+                          </span>
+                          <span>
+                            {thirdPlaceMatch.scoreA !== null
+                              ? toPersianDigits(thirdPlaceMatch.scoreA)
+                              : '-'}
+                          </span>
                         </div>
-                        <div className="flex-1 flex flex-col justify-around gap-4">
-                          {col.matches.map((m) => {
-                            const pA = m.participantAId ? participantMap.get(m.participantAId) : null;
-                            const pB = m.participantBId ? participantMap.get(m.participantBId) : null;
-                            const playable = Boolean(pA && pB);
-                            return (
-                              <div
-                                key={m.id}
-                                onClick={() => playable && openMatchEditor(m)}
-                                className={`rounded-2xl border overflow-hidden transition-all ${
-                                  playable
-                                    ? 'cursor-pointer hover:border-brand-500 hover:shadow-md'
-                                    : 'opacity-80'
-                                } ${
-                                  m.winnerId
-                                    ? 'border-brand-400 dark:border-brand-700 bg-white dark:bg-slate-900'
-                                    : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900'
-                                }`}
-                              >
-                                <div
-                                  className={`px-3 py-2.5 flex items-center justify-between text-xs border-b border-slate-100 dark:border-slate-800 ${
-                                    m.winnerId && m.winnerId === m.participantAId
-                                      ? 'bg-brand-50 dark:bg-brand-950/60 font-bold text-brand-800 dark:text-brand-200'
-                                      : ''
-                                  }`}
-                                >
-                                  <span className="truncate">{pA?.name ?? (m.isBye ? 'استراحت' : 'در انتظار...')}</span>
-                                  <span className="font-black text-sm">
-                                    {m.scoreA !== null ? toPersianDigits(m.scoreA) : '-'}
-                                  </span>
-                                </div>
-                                <div
-                                  className={`px-3 py-2.5 flex items-center justify-between text-xs ${
-                                    m.winnerId && m.winnerId === m.participantBId
-                                      ? 'bg-brand-50 dark:bg-brand-950/60 font-bold text-brand-800 dark:text-brand-200'
-                                      : ''
-                                  }`}
-                                >
-                                  <span className="truncate">{pB?.name ?? (m.isBye ? 'استراحت (صعود)' : 'در انتظار...')}</span>
-                                  <span className="font-black text-sm">
-                                    {m.scoreB !== null ? toPersianDigits(m.scoreB) : '-'}
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })}
+                        <div className="flex justify-between font-bold">
+                          <span>
+                            {thirdPlaceMatch.participantBId
+                              ? participantMap.get(thirdPlaceMatch.participantBId)?.name
+                              : 'بازنده نیمه‌نهایی ۲'}
+                          </span>
+                          <span>
+                            {thirdPlaceMatch.scoreB !== null
+                              ? toPersianDigits(thirdPlaceMatch.scoreB)
+                              : '-'}
+                          </span>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
 
-          {/* FORMAT 2: LEAGUE STANDINGS + FIXTURES */}
+          {/* ================= FORMAT 2: DOUBLE ELIMINATION ================= */}
+          {activeTournament.format === 'double_elimination' && (
+            <div className="space-y-4">
+              {activeTournament.matches.length === 0 ? (
+                <div className="glass-card p-10 text-center text-sm text-slate-400">
+                  در مسابقات دوحذفی هر شرکت‌کننده با اولین باخت به «جدول بازندگان» می‌رود و هنوز شانس رسیدن به فینال بزرگ و قهرمانی را دارد! پس از افزودن حداقل ۳ شرکت‌کننده، قرعه‌کشی را بزنید.
+                </div>
+              ) : (
+                <>
+                  {/* Grand Final Box */}
+                  <div className="glass-card p-5 border-amber-300 dark:border-amber-700 bg-amber-50/30 dark:bg-amber-950/20">
+                    <div className="flex items-center gap-2 font-black text-sm text-amber-800 dark:text-amber-300 mb-3">
+                      <GitBranch className="w-4 h-4" />
+                      <span>فینال بزرگ (قهرمان جدول برندگان مقابل قهرمان جدول بازندگان)</span>
+                    </div>
+                    <div className="flex flex-wrap gap-4">
+                      {gfMatches.map((gf, idx) => {
+                        const pA = gf.participantAId ? participantMap.get(gf.participantAId) : null;
+                        const pB = gf.participantBId ? participantMap.get(gf.participantBId) : null;
+                        const playable = Boolean(pA && pB);
+                        return (
+                          <div
+                            key={gf.id}
+                            onClick={() => playable && openMatchEditor(gf)}
+                            className={`w-72 rounded-2xl border p-3.5 text-xs space-y-2 bg-white dark:bg-slate-900 ${
+                              playable
+                                ? 'cursor-pointer border-amber-400 hover:shadow-md'
+                                : 'border-slate-200 dark:border-slate-700 opacity-75'
+                            }`}
+                          >
+                            <div className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
+                              {idx === 0
+                                ? 'فینال بزرگ (بازی ۱)'
+                                : 'تکرار فینال (هر دو تیم یک باخت دارند!)'}
+                            </div>
+                            <div className="flex justify-between font-bold">
+                              <span>{pA?.name ?? 'قهرمان جدول برندگان'}</span>
+                              <span className="font-black text-sm">
+                                {gf.scoreA !== null ? toPersianDigits(gf.scoreA) : '-'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between font-bold">
+                              <span>{pB?.name ?? 'قهرمان جدول بازندگان'}</span>
+                              <span className="font-black text-sm">
+                                {gf.scoreB !== null ? toPersianDigits(gf.scoreB) : '-'}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Winners Bracket */}
+                  <div className="glass-card p-5 overflow-x-auto">
+                    {renderBracketColumns(
+                      activeTournament.matches.filter((m) => m.stage === 'winners'),
+                      'جدول برندگان (Winners Bracket — بدون شکست)',
+                      false
+                    )}
+                  </div>
+
+                  {/* Losers Bracket */}
+                  <div className="glass-card p-5 overflow-x-auto">
+                    {renderBracketColumns(
+                      activeTournament.matches.filter((m) => m.stage === 'losers'),
+                      'جدول بازندگان (Losers Bracket — شانس مجدد)',
+                      true
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* ================= FORMAT 3: LEAGUE ================= */}
           {activeTournament.format === 'league' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-7 glass-card p-5 overflow-x-auto">
-                <h3 className="font-bold text-sm mb-3">جدول رده‌بندی لیگ</h3>
+                <h3 className="font-bold text-sm mb-3">
+                  جدول رده‌بندی لیگ {activeTournament.doubleRoundRobin ? '(رفت و برگشت)' : '(تک‌دوره‌ای)'}
+                </h3>
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500">
@@ -697,14 +1166,16 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
                 {activeTournament.matches.length === 0 ? (
                   <p className="text-xs text-slate-400">دکمه قرعه‌کشی و ساخت جدول را بزنید.</p>
                 ) : (
-                  <div className="space-y-2 max-h-[420px] overflow-y-auto pl-1">
+                  <div className="space-y-2 max-h-[440px] overflow-y-auto pl-1">
                     {activeTournament.matches.map((m) => (
                       <button
                         key={m.id}
                         onClick={() => openMatchEditor(m)}
                         className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-brand-50 dark:hover:bg-brand-950/40 border border-slate-200/70 dark:border-slate-700 flex items-center justify-between text-xs transition-all"
                       >
-                        <span className="text-[10px] text-slate-400">هفته {toPersianDigits(m.round)}</span>
+                        <span className="text-[10px] text-slate-400">
+                          هفته {toPersianDigits(m.round)}
+                        </span>
                         <span className="font-bold">
                           {participantMap.get(m.participantAId || '')?.name}
                         </span>
@@ -723,7 +1194,217 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
             </div>
           )}
 
-          {/* FORMAT 3: INDIVIDUAL / CULTURAL / QURANIC SCORING */}
+          {/* ================= FORMAT 4: GROUP STAGE + KNOCKOUT ================= */}
+          {activeTournament.format === 'group_knockout' && (
+            <div className="space-y-4">
+              <div className="glass-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setGroupViewTab('groups')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold ${
+                      groupViewTab === 'groups'
+                        ? 'bg-brand-700 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800'
+                    }`}
+                  >
+                    ۱. مرحله گروهی ({toPersianDigits(groupStandingsList.length)} گروه)
+                  </button>
+                  <button
+                    onClick={() => setGroupViewTab('knockout')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold ${
+                      groupViewTab === 'knockout'
+                        ? 'bg-brand-700 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800'
+                    }`}
+                  >
+                    ۲. مرحله حذفی (صعودکنندگان)
+                  </button>
+                </div>
+
+                {groupStandingsList.length > 0 && (
+                  <button onClick={handleAdvanceGroupsToKnockout} className="btn-primary text-xs">
+                    <Layers className="w-4 h-4" />
+                    ساخت مرحله حذفی از تیم‌های ۱ و ۲ گروه‌ها
+                  </button>
+                )}
+              </div>
+
+              {groupViewTab === 'groups' ? (
+                groupStandingsList.length === 0 ? (
+                  <div className="glass-card p-10 text-center text-sm text-slate-400">
+                    پس از افزودن حداقل ۴ تیم، دکمه «قرعه‌کشی و ساخت جدول» را بزنید تا تیم‌ها در گروه‌ها تقسیم شوند.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    {groupStandingsList.map(({ group, standings, matches }) => (
+                      <div key={group.id} className="glass-card p-5 space-y-4">
+                        <h3 className="font-black text-base text-brand-700 dark:text-brand-400">
+                          {group.name}
+                        </h3>
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                              <th className="py-1.5 text-right">#</th>
+                              <th className="py-1.5 text-right">تیم</th>
+                              <th className="py-1.5 text-center">بازی</th>
+                              <th className="py-1.5 text-center">تفاضل</th>
+                              <th className="py-1.5 text-center font-black">امتیاز</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {standings.map((row, idx) => (
+                              <tr
+                                key={row.participantId}
+                                className={`border-b border-slate-100 dark:border-slate-800 ${
+                                  idx < 2 ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : ''
+                                }`}
+                              >
+                                <td className="py-2 font-bold">{toPersianDigits(idx + 1)}</td>
+                                <td className="py-2 font-bold">{row.name}</td>
+                                <td className="py-2 text-center">{toPersianDigits(row.played)}</td>
+                                <td className="py-2 text-center">{toPersianDigits(row.goalDiff)}</td>
+                                <td className="py-2 text-center font-black text-brand-700">
+                                  {toPersianDigits(row.points)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+
+                        <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                          {matches.map((m) => (
+                            <button
+                              key={m.id}
+                              onClick={() => openMatchEditor(m)}
+                              className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-brand-50 flex items-center justify-between text-xs"
+                            >
+                              <span className="font-bold">
+                                {participantMap.get(m.participantAId || '')?.name}
+                              </span>
+                              <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 font-black">
+                                {m.scoreA !== null ? toPersianDigits(m.scoreA) : '-'} :{' '}
+                                {m.scoreB !== null ? toPersianDigits(m.scoreB) : '-'}
+                              </span>
+                              <span className="font-bold">
+                                {participantMap.get(m.participantBId || '')?.name}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )
+              ) : (
+                <div className="glass-card p-5 overflow-x-auto">
+                  {activeTournament.matches.filter((m) => m.stage === 'knockout').length === 0 ? (
+                    <div className="text-center py-8 text-sm text-slate-400">
+                      پس از پایان بازی‌های گروهی، دکمه «ساخت مرحله حذفی از تیم‌های ۱ و ۲ گروه‌ها» را بزنید.
+                    </div>
+                  ) : (
+                    renderBracketColumns(
+                      activeTournament.matches.filter((m) => m.stage === 'knockout'),
+                      'مرحله حذفی (چیدمان ضربدری برترین‌های گروه‌ها)'
+                    )
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ================= FORMAT 5: SWISS SYSTEM ================= */}
+          {activeTournament.format === 'swiss' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-7 glass-card p-5 overflow-x-auto space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-sm">
+                    جدول رده‌بندی سوئیسی (دور {toPersianDigits(activeTournament.currentSwissRound || 0)} از{' '}
+                    {toPersianDigits(activeTournament.totalSwissRounds || 4)})
+                  </h3>
+                  {(activeTournament.currentSwissRound || 0) > 0 &&
+                    (activeTournament.currentSwissRound || 0) <
+                      (activeTournament.totalSwissRounds || 4) && (
+                      <button onClick={handleGenerateNextSwiss} className="btn-primary !py-1.5 text-xs">
+                        <Shuffle className="w-3.5 h-3.5" />
+                        قرعه‌کشی دور بعدی
+                      </button>
+                    )}
+                </div>
+
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                      <th className="py-2 text-right">#</th>
+                      <th className="py-2 text-right">بازیکن</th>
+                      <th className="py-2 text-center">بازی</th>
+                      <th className="py-2 text-center">برد</th>
+                      <th className="py-2 text-center">مساوی</th>
+                      <th className="py-2 text-center">باخت</th>
+                      <th className="py-2 text-center">بوخهولتز</th>
+                      <th className="py-2 text-center font-black text-brand-700">امتیاز</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {swissStandings.map((row, idx) => (
+                      <tr key={row.participantId} className="border-b border-slate-100 dark:border-slate-800">
+                        <td className="py-2.5 font-bold">{toPersianDigits(idx + 1)}</td>
+                        <td className="py-2.5 font-bold">{row.name}</td>
+                        <td className="py-2.5 text-center">{toPersianDigits(row.played)}</td>
+                        <td className="py-2.5 text-center text-emerald-600">{toPersianDigits(row.won)}</td>
+                        <td className="py-2.5 text-center">{toPersianDigits(row.drawn)}</td>
+                        <td className="py-2.5 text-center text-rose-500">{toPersianDigits(row.lost)}</td>
+                        <td className="py-2.5 text-center text-slate-500">
+                          {toPersianDigits(row.buchholz)}
+                        </td>
+                        <td className="py-2.5 text-center font-black text-brand-700 dark:text-brand-400">
+                          {toPersianDigits(row.points)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="lg:col-span-5 glass-card p-5 space-y-3">
+                <h3 className="font-bold text-sm">
+                  میزهای بازی سوئیسی (برد=۱، مساوی=۰.۵)
+                </h3>
+                {activeTournament.matches.length === 0 ? (
+                  <p className="text-xs text-slate-400">
+                    دکمه «شروع / قرعه‌کشی دور ۱» را بزنید. در سیستم سوئیسی هیچ بازیکنی حذف نمی‌شود و در هر دور بازیکنان هم‌امتیاز با هم روبه‌رو می‌شوند.
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-[440px] overflow-y-auto pl-1">
+                    {[...activeTournament.matches].reverse().map((m) => (
+                      <button
+                        key={m.id}
+                        onClick={() => openMatchEditor(m)}
+                        disabled={Boolean(m.isBye)}
+                        className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-brand-50 border border-slate-200/70 dark:border-slate-700 flex items-center justify-between text-xs disabled:opacity-75"
+                      >
+                        <span className="text-[10px] text-slate-400">
+                          دور {toPersianDigits(m.round)}
+                        </span>
+                        <span className="font-bold">
+                          {participantMap.get(m.participantAId || '')?.name}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 font-black">
+                          {m.isBye
+                            ? 'استراحت (+۱)'
+                            : `${m.scoreA !== null ? toPersianDigits(m.scoreA) : '-'} : ${m.scoreB !== null ? toPersianDigits(m.scoreB) : '-'}`}
+                        </span>
+                        <span className="font-bold">
+                          {m.isBye ? '—' : participantMap.get(m.participantBId || '')?.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ================= FORMAT 6: INDIVIDUAL / QURANIC / ART SCORING ================= */}
           {activeTournament.format === 'scoring' && (
             <div className="glass-card p-5">
               <h3 className="font-bold text-sm mb-3">
@@ -755,7 +1436,9 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
                         <div>
                           <div className="font-bold text-sm">{item.participant.name}</div>
                           {item.participant.classLabel && (
-                            <div className="text-[11px] text-slate-500">{item.participant.classLabel}</div>
+                            <div className="text-[11px] text-slate-500">
+                              {item.participant.classLabel}
+                            </div>
                           )}
                         </div>
                       </div>
@@ -795,6 +1478,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="ایجاد مسابقه یا تورنمنت جدید"
+        subtitle="پشتیبانی از ۶ روش استاندارد برگزاری مسابقات ورزشی، قرآنی، شطرنج و هنری"
       >
         <form onSubmit={handleCreateTournament} className="space-y-4">
           <div>
@@ -804,7 +1488,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="input-field"
-              placeholder="مثلاً: جام فوتسال دهه فجر یا مسابقات قرائت قرآن"
+              placeholder="مثلاً: جام فوتسال دهه فجر، شطرنج سوئیسی یا تنیس دوحذفی"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -823,7 +1507,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
               </select>
             </div>
             <div>
-              <label className="label-text">روش برگزاری</label>
+              <label className="label-text">روش برگزاری (فرمت)</label>
               <select
                 value={format}
                 onChange={(e) => setFormat(e.target.value as TournamentFormat)}
@@ -837,6 +1521,59 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
               </select>
             </div>
           </div>
+
+          {/* Format-Specific Smart Options */}
+          {format === 'knockout' && (
+            <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
+              <input
+                type="checkbox"
+                checked={includeThirdPlace}
+                onChange={(e) => setIncludeThirdPlace(e.target.checked)}
+                className="rounded text-brand-600"
+              />
+              برگزاری بازی رده‌بندی (تعیین مقام سوم و چهارم)
+            </label>
+          )}
+
+          {format === 'league' && (
+            <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
+              <input
+                type="checkbox"
+                checked={doubleRoundRobin}
+                onChange={(e) => setDoubleRoundRobin(e.target.checked)}
+                className="rounded text-brand-600"
+              />
+              برگزاری لیگ به‌صورت رفت و برگشت (هر دو تیم ۲ بار با هم بازی کنند)
+            </label>
+          )}
+
+          {format === 'group_knockout' && (
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
+              <label className="label-text">تعداد گروه‌ها</label>
+              <select
+                value={groupCount}
+                onChange={(e) => setGroupCount(Number(e.target.value))}
+                className="input-field"
+              >
+                <option value={2}>۲ گروه (گروه A و B — صعود ۴ تیم به نیمه‌نهایی)</option>
+                <option value={4}>۴ گروه (گروه A تا D — صعود ۸ تیم به یک‌چهارم)</option>
+              </select>
+            </div>
+          )}
+
+          {format === 'swiss' && (
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
+              <label className="label-text">تعداد دورهای سیستم سوئیسی (پیشنهادی: ۴ یا ۵ دور)</label>
+              <input
+                type="number"
+                min={2}
+                max={9}
+                value={totalSwissRounds}
+                onChange={(e) => setTotalSwissRounds(Number(e.target.value) || 4)}
+                className="input-field"
+              />
+            </div>
+          )}
 
           <JalaliDatePicker label="تاریخ شروع" value={startDate} onChange={setStartDate} required />
 
@@ -911,15 +1648,13 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
           )}
 
           <div>
-            <label className="label-text">
-              افزودن دستی نام تیم یا شرکت‌کننده (هر خط یک نام)
-            </label>
+            <label className="label-text">افزودن دستی نام تیم یا شرکت‌کننده (هر خط یک نام)</label>
             <textarea
               rows={3}
               value={manualName}
               onChange={(e) => setManualName(e.target.value)}
               className="input-field"
-              placeholder={'تیم کلاس هفتم ۱\nتیم کلاس هشتم ۱\nتیم کلاس نهم ۱'}
+              placeholder={'تیم کلاس چهارم ۱\nتیم کلاس پنجم ۱\nتیم کلاس ششم ۱'}
             />
           </div>
 
@@ -929,7 +1664,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
               value={manualClass}
               onChange={(e) => setManualClass(e.target.value)}
               className="input-field"
-              placeholder="مثلاً: پایه نهم"
+              placeholder="مثلاً: پایه ششم"
             />
           </div>
 
@@ -954,7 +1689,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
         onClose={() => setEditingMatch(null)}
         title="ثبت نتیجه مسابقه"
       >
-        {editingMatch && (
+        {editingMatch && activeTournament && (
           <form onSubmit={saveMatchResult} className="space-y-4">
             <div className="grid grid-cols-2 gap-4 items-center text-center">
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
@@ -964,6 +1699,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
                 <input
                   type="number"
                   min={0}
+                  step={activeTournament.format === 'swiss' ? '0.5' : '1'}
                   value={scoreAInput}
                   onChange={(e) => setScoreAInput(e.target.value)}
                   className="input-field text-center text-xl font-black"
@@ -976,6 +1712,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
                 <input
                   type="number"
                   min={0}
+                  step={activeTournament.format === 'swiss' ? '0.5' : '1'}
                   value={scoreBInput}
                   onChange={(e) => setScoreBInput(e.target.value)}
                   className="input-field text-center text-xl font-black"
@@ -983,11 +1720,46 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
               </div>
             </div>
 
-            {activeTournament?.format === 'knockout' &&
+            {activeTournament.format === 'swiss' && (
+              <div className="flex justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScoreAInput('1');
+                    setScoreBInput('0');
+                  }}
+                  className="btn-secondary !py-1.5 text-xs"
+                >
+                  برد نفر اول (۱-۰)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScoreAInput('0.5');
+                    setScoreBInput('0.5');
+                  }}
+                  className="btn-secondary !py-1.5 text-xs"
+                >
+                  مساوی (۰.۵-۰.۵)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScoreAInput('0');
+                    setScoreBInput('1');
+                  }}
+                  className="btn-secondary !py-1.5 text-xs"
+                >
+                  برد نفر دوم (۰-۱)
+                </button>
+              </div>
+            )}
+
+            {matchNeedsTieWinner(activeTournament, editingMatch) &&
               Number(scoreAInput) === Number(scoreBInput) && (
                 <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
                   <label className="label-text text-amber-900 dark:text-amber-200">
-                    در صورت تساوی در جدول حذفی، برنده (پنالتی / امتیاز طلایی) را مشخص کنید:
+                    در مراحل حذفی هنگام تساوی، برنده (پنالتی / امتیاز طلایی) را مشخص کنید:
                   </label>
                   <select
                     value={tieWinnerId}
@@ -1015,7 +1787,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
               </button>
               <button type="submit" className="btn-primary">
                 <CheckCircle2 className="w-4 h-4" />
-                ثبت نتیجه و صعود
+                ثبت نتیجه
               </button>
             </div>
           </form>

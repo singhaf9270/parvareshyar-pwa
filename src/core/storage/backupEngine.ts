@@ -282,3 +282,100 @@ export async function restorePreRestoreSafetySnapshot(): Promise<boolean> {
   await restoreFromBackupPayload(entry.value as BackupPayload, false);
   return true;
 }
+export interface SnapshotSummary {
+  id: string;
+  createdAt: string;
+  jalaliDate: string;
+  label: string;
+  counts: Record<string, number>;
+  payload: BackupPayload;
+}
+
+const SNAPSHOT_HISTORY_KEY = 'rolling_snapshot_history';
+const MAX_SNAPSHOTS = 5;
+
+export async function saveRollingSnapshot(label = 'نسخه خودکار'): Promise<SnapshotSummary[]> {
+  const payload = await createBackupPayload();
+  const entry = await db.kvStore.get(SNAPSHOT_HISTORY_KEY);
+  const existing = Array.isArray(entry?.value) ? (entry.value as SnapshotSummary[]) : [];
+
+  const nextItem: SnapshotSummary = {
+    id: `snap_${Date.now()}`,
+    createdAt: payload.exportedAt,
+    jalaliDate: payload.jalaliDate,
+    label,
+    counts: payload.counts,
+    payload,
+  };
+
+  const updated = [nextItem, ...existing].slice(0, MAX_SNAPSHOTS);
+  await db.kvStore.put({ key: SNAPSHOT_HISTORY_KEY, value: updated });
+  return updated;
+}
+
+export async function getRollingSnapshots(): Promise<SnapshotSummary[]> {
+  const entry = await db.kvStore.get(SNAPSHOT_HISTORY_KEY);
+  return Array.isArray(entry?.value) ? (entry.value as SnapshotSummary[]) : [];
+}
+
+/**
+ * Shares the full JSON backup directly via OS Share Sheet (ideal for Android/iOS to save to
+ * Files, iCloud, Google Drive, Telegram Saved Messages, or Eitaa outside the browser),
+ * with automatic fallback to standard file download.
+ */
+export async function shareOrDownloadBackup(): Promise<{
+  mode: 'shared' | 'downloaded';
+  fileName: string;
+  sizeKB: number;
+}> {
+  const payload = await createBackupPayload();
+  const jsonText = JSON.stringify(payload, null, 2);
+  const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+  const safeDate = payload.jalaliDate.replace(/\//g, '-');
+  const fileName = `parvareshyar-backup-${safeDate}.json`;
+  const sizeKB = Math.round((blob.size / 1024) * 10) / 10;
+
+  const file = new File([blob], fileName, { type: 'application/json' });
+  let mode: 'shared' | 'downloaded' = 'downloaded';
+
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.canShare &&
+    navigator.canShare({ files: [file] }) &&
+    navigator.share
+  ) {
+    try {
+      await navigator.share({
+        title: `پشتیبان سامانه پرورشیار (${payload.jalaliDate})`,
+        text: 'فایل پشتیبان کامل دفتر معاونت پرورشی',
+        files: [file],
+      });
+      mode = 'shared';
+    } catch {
+      // Fall back to download if user dismissed or OS blocked
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  } else {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  const settings = await getOrCreateSettings();
+  await db.settings.put({ ...settings, lastBackupAt: payload.exportedAt });
+  await saveRollingSnapshot('پشتیبان دستی').catch(() => {});
+
+  return { mode, fileName, sizeKB };
+}

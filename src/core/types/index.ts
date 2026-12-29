@@ -23,6 +23,7 @@ export interface AppSettings {
   autoSyncOnChange: boolean;
   occasionsBankVersion: string;
   backupReminderDays: number;
+  lastSeenVersion?: string;
   initialized: boolean;
 }
 
@@ -187,9 +188,26 @@ export interface Activity {
   updatedAt: string;
 }
 
-export type TournamentFormat = 'knockout' | 'league' | 'scoring';
+export type TournamentFormat =
+  | 'knockout'
+  | 'double_elimination'
+  | 'league'
+  | 'group_knockout'
+  | 'swiss'
+  | 'scoring';
+
 export type TournamentCategory = 'sport' | 'quran' | 'cultural' | 'art' | 'scientific';
 export type TournamentStatus = 'draft' | 'active' | 'completed';
+
+export type MatchStage =
+  | 'knockout'
+  | 'third_place'
+  | 'winners'
+  | 'losers'
+  | 'grand_final'
+  | 'league'
+  | 'group'
+  | 'swiss';
 
 export interface TournamentParticipant {
   id: string;
@@ -200,8 +218,16 @@ export interface TournamentParticipant {
   seed?: number;
 }
 
+export interface TournamentGroup {
+  id: string;
+  name: string; // e.g. 'گروه A'
+  participantIds: string[];
+}
+
 export interface MatchItem {
   id: string;
+  stage?: MatchStage;
+  groupName?: string;
   round: number;
   matchIndex: number;
   participantAId: string | null;
@@ -209,7 +235,9 @@ export interface MatchItem {
   scoreA: number | null;
   scoreB: number | null;
   winnerId: string | null;
+  loserId?: string | null;
   isBye?: boolean;
+  isDeadBye?: boolean;
   scheduledDate?: string;
   notes?: string;
 }
@@ -230,12 +258,33 @@ export interface Tournament {
   endDate?: string;
   description?: string;
   isTeamBased: boolean;
+  doubleRoundRobin?: boolean; // رفت و برگشت برای لیگ
+  includeThirdPlace?: boolean; // بازی رده‌بندی سوم و چهارم برای تک‌حذفی
+  groupCount?: number; // ۲ یا ۴ گروه برای گروهی + حذفی
+  totalSwissRounds?: number; // تعداد دور برای سیستم سوئیسی
+  currentSwissRound?: number;
+  groups?: TournamentGroup[];
   participants: TournamentParticipant[];
   matches: MatchItem[];
   scores: ScoreEntry[];
   championId?: string | null;
+  runnerUpId?: string | null;
+  thirdPlaceId?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SwissStandingRow {
+  participantId: string;
+  name: string;
+  classLabel?: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  points: number; // Win=1, Draw=0.5, Loss=0
+  buchholz: number; // Sum of opponents' points
+  hadBye: boolean;
 }
 
 export interface StandingRow {

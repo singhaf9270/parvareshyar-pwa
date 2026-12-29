@@ -9,9 +9,13 @@ import {
   WifiOff,
   X,
   AlertTriangle,
+  RefreshCw,
+  Sparkles,
 } from 'lucide-react';
 import type { AppModule, ModuleId } from '../../core/types/module';
 import type { AppSettings } from '../../core/types';
+import { useAppUpdateContext } from '../../core/hooks/AppUpdateContext';
+import { toPersianDigits } from '../../core/jalali/jalali';
 import { formatJalaliReadable, getTodayJalaliString } from '../../core/jalali/jalali';
 
 interface LayoutProps {
@@ -48,6 +52,7 @@ export const Layout: React.FC<LayoutProps> = ({
   children,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const updater = useAppUpdateContext();
   const activeMod = modules.find((m) => m.id === activeModuleId) ?? modules[0];
   const mobilePrimary = modules.filter((m) => m.showInMobileNav).slice(0, 4);
 
@@ -124,6 +129,23 @@ export const Layout: React.FC<LayoutProps> = ({
               نصب روی سیستم (PWA)
             </button>
           )}
+          <button
+            onClick={() => onSelectModule('settings')}
+            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300 transition-colors"
+            title="مشاهده تاریخچه تغییرات و بررسی بروزرسانی"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+              نسخه {toPersianDigits(updater.currentVersion)}
+            </span>
+            {updater.updateAvailable ? (
+              <span className="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold animate-pulse">
+                آپدیت جدید!
+              </span>
+            ) : (
+              <span className="text-[10px] text-slate-400">بروزرسانی</span>
+            )}
+          </button>
           <div className="flex items-center justify-between px-2 text-xs text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               {isOnline ? (
@@ -203,6 +225,40 @@ export const Layout: React.FC<LayoutProps> = ({
             </button>
           </div>
         </header>
+
+        {/* App Update Available Banner */}
+        {updater.updateAvailable && !updater.bannerDismissed && (
+          <div className="mx-4 sm:mx-6 mt-4 p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
+            <div className="flex items-center gap-2.5 text-emerald-900 dark:text-emerald-100">
+              <RefreshCw className="w-4 h-4 shrink-0 text-emerald-600" />
+              <span>
+                <strong>نسخه جدید پرورشیار ({toPersianDigits(updater.remoteManifest?.version || '')}) منتشر شد!</strong>{' '}
+                {updater.remoteManifest?.title || 'امکانات و بهبودهای جدید آماده نصب هستند (اطلاعات شما حفظ می‌شود).'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => onSelectModule('settings')}
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 font-bold"
+              >
+                مشاهده تغییرات
+              </button>
+              <button
+                onClick={updater.applyUpdate}
+                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors"
+              >
+                بروزرسانی الان
+              </button>
+              <button
+                onClick={updater.dismissUpdateBanner}
+                className="p-1 text-emerald-700/70 hover:text-emerald-900"
+                aria-label="بستن"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Backup Safety Reminder Banner */}
         {needsBackupWarning && activeModuleId !== 'settings' && (

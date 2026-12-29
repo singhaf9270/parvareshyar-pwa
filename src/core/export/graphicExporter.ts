@@ -78,9 +78,12 @@ export async function exportKnockoutBracketPNG(
   tournament: Tournament,
   schoolName: string
 ): Promise<Blob> {
-  const rounds = Array.from(new Set(tournament.matches.map((m) => m.round))).sort((a, b) => a - b);
+  const koMatches = tournament.matches.filter(
+    (m) => !m.stage || m.stage === 'knockout' || m.stage === 'winners'
+  );
+  const rounds = Array.from(new Set(koMatches.map((m) => m.round))).sort((a, b) => a - b);
   const roundCount = Math.max(rounds.length, 1);
-  const firstRoundMatches = tournament.matches.filter((m) => m.round === 1).length || 2;
+  const firstRoundMatches = koMatches.filter((m) => m.round === 1).length || 2;
 
   const width = Math.max(1280, roundCount * 330 + 180);
   const height = Math.max(820, firstRoundMatches * 135 + 340);
@@ -120,7 +123,7 @@ export async function exportKnockoutBracketPNG(
   const centers: Record<string, { xLeft: number; xRight: number; y: number }> = {};
 
   rounds.forEach((roundNum, rIdx) => {
-    const roundMatches = tournament.matches
+    const roundMatches = koMatches
       .filter((m) => m.round === roundNum)
       .sort((a, b) => a.matchIndex - b.matchIndex);
 

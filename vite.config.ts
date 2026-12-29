@@ -7,15 +7,16 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icons/icon-192.svg', 'icons/icon-512.svg', 'data/occasions-bank.json'],
       manifest: {
         name: 'پرورشیار | دفتر هوشمند معاونت پرورشی',
         short_name: 'پرورشیار',
-        description: 'سامانه جامع، ماژولار و آفلاین مدیریت فعالیت‌های پرورشی، تقویم مناسبت‌ها، مسابقات، لیگ پرورشی و اولویت‌های مدارس',
+        description: 'سامانه جامع، ماژولار و کاملاً آفلاین مدیریت فعالیت‌های پرورشی، تقویم مناسبت‌ها، انواع مسابقات و لیگ پرورشی مدارس',
         lang: 'fa',
         dir: 'rtl',
         start_url: './',
+        scope: './',
         display: 'standalone',
         orientation: 'any',
         theme_color: '#0f766e',
@@ -36,8 +37,15 @@ export default defineConfig({
         ]
       },
       workbox: {
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
+        globIgnores: ['**/version.json'],
+        navigateFallback: 'index.html',
         runtimeCaching: [
+          {
+            urlPattern: /version\.json/i,
+            handler: 'NetworkOnly'
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'StaleWhileRevalidate',
@@ -65,7 +73,7 @@ export default defineConfig({
         ]
       },
       devOptions: {
-        enabled: true
+        enabled: false
       }
     })
   ]
