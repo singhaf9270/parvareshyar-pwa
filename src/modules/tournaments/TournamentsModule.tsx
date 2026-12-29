@@ -1055,7 +1055,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
                       <span className="text-[10px] text-slate-500">({p.classLabel})</span>
                     )}
                     {p.members?.length ? (
-                      <span className="text-[10px] text-slate-500">· {toPersianDigits(p.members.length)} عضو</span>
+                      <span className="text-[10px] text-slate-500">({p.members.join('، ')})</span>
                     ) : null}
                     <button
                       onClick={() => openParticipantEditor(p)}
