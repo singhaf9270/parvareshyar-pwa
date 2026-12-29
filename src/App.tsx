@@ -6,6 +6,7 @@ import { syncOccasionsBankFromPublic } from './core/storage/occasionsManager';
 import { APP_MODULES } from './core/registry/moduleRegistry';
 import { useTheme } from './core/hooks/useTheme';
 import { usePWA } from './core/hooks/usePWA';
+import { useAppUpdate } from './core/hooks/useAppUpdate';
 import { ToastProvider, useToast } from './core/hooks/useToast';
 import { Layout } from './shared/components/Layout';
 import type { ModuleId, ModuleNavigationPayload } from './core/types/module';
@@ -17,6 +18,7 @@ const AppShell: React.FC = () => {
 
   const { theme, toggleTheme } = useTheme();
   const { isOnline, canInstall, triggerInstall } = usePWA();
+  const { currentVersion, update } = useAppUpdate();
   const { showToast } = useToast();
 
   const settings = useLiveQuery(() => db.settings.get('default'));
@@ -96,6 +98,9 @@ const AppShell: React.FC = () => {
         if (accepted) showToast('پرورشیار با موفقیت روی دستگاه شما نصب شد!');
       }}
       needsBackupWarning={needsBackupWarning}
+      currentVersion={currentVersion}
+      update={update}
+      onReloadForUpdate={() => window.location.reload()}
     >
       <ActiveComponent
         onNavigate={handleNavigate}
