@@ -99,7 +99,7 @@ export const Layout: React.FC<LayoutProps> = ({
         <div className="p-5 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center shadow-md shrink-0">
-              <img src="/icons/icon-192.svg" alt="پرورشیار" className="w-8 h-8" />
+              <img src={`${import.meta.env.BASE_URL}icons/icon-192.svg`} alt="پرورشیار" className="w-8 h-8" />
             </div>
             <div className="min-w-0">
               <h1 className="font-black text-lg text-slate-900 dark:text-white leading-tight">
@@ -239,7 +239,7 @@ export const Layout: React.FC<LayoutProps> = ({
           <div className="w-72 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col shadow-2xl">
             <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <img src="/icons/icon-192.svg" alt="پرورشیار" className="w-8 h-8" />
+                <img src={`${import.meta.env.BASE_URL}icons/icon-192.svg`} alt="پرورشیار" className="w-8 h-8" />
                 <div>
                   <div className="font-black text-base">پرورشیار</div>
                   <div className="text-[11px] text-slate-500">{settings?.academicYear}</div>
