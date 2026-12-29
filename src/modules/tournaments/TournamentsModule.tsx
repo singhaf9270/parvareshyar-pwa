@@ -7,6 +7,7 @@ import {
   Image as ImageIcon,
   Layers,
   Plus,
+  Pencil,
   Shuffle,
   Trash2,
   Trophy,
@@ -91,6 +92,11 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
   const [createOpen, setCreateOpen] = useState(false);
   const [participantModalOpen, setParticipantModalOpen] = useState(false);
   const [editingMatch, setEditingMatch] = useState<MatchItem | null>(null);
+  const [editingParticipant, setEditingParticipant] = useState<TournamentParticipant | null>(null);
+  const [participantNameInput, setParticipantNameInput] = useState('');
+  const [participantClassInput, setParticipantClassInput] = useState('');
+  const [matchParticipantAInput, setMatchParticipantAInput] = useState('');
+  const [matchParticipantBInput, setMatchParticipantBInput] = useState('');
   const [groupViewTab, setGroupViewTab] = useState<'groups' | 'knockout'>('groups');
 
   // Create Tournament form state
@@ -252,6 +258,27 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     setSelectedStudentIds([]);
     setParticipantModalOpen(false);
     showToast(`${toPersianDigits(additions.length)} شرکت‌کننده اضافه شد`);
+  };
+
+  const openParticipantEditor = (participant: TournamentParticipant) => {
+    setEditingParticipant(participant);
+    setParticipantNameInput(participant.name);
+    setParticipantClassInput(participant.classLabel || '');
+  };
+
+  const saveParticipant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeTournament || !editingParticipant || !participantNameInput.trim()) return;
+    await db.tournaments.update(activeTournament.id, {
+      participants: activeTournament.participants.map((p) =>
+        p.id === editingParticipant.id
+          ? { ...p, name: participantNameInput.trim(), classLabel: participantClassInput.trim() || undefined }
+          : p
+      ),
+      updatedAt: new Date().toISOString(),
+    });
+    setEditingParticipant(null);
+    showToast('نام و مشخصات شرکت‌کننده اصلاح شد');
   };
 
   const handleRemoveParticipant = async (pid: string) => {
@@ -418,6 +445,42 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     setScoreAInput(match.scoreA !== null ? String(match.scoreA) : '0');
     setScoreBInput(match.scoreB !== null ? String(match.scoreB) : '0');
     setTieWinnerId(match.winnerId ?? '');
+    setMatchParticipantAInput(match.participantAId || '');
+    setMatchParticipantBInput(match.participantBId || '');
+  };
+
+  const saveMatchPairing = async () => {
+    if (!activeTournament || !editingMatch) return;
+    if (!matchParticipantAInput || !matchParticipantBInput || matchParticipantAInput === matchParticipantBInput) {
+      showToast('برای این مسابقه دو شرکت‌کننده متفاوت انتخاب کنید.', 'error');
+      return;
+    }
+    const changed = matchParticipantAInput !== editingMatch.participantAId || matchParticipantBInput !== editingMatch.participantBId;
+    if (!changed) {
+      showToast('چیدمان تغییری نکرده است.', 'info');
+      return;
+    }
+    const isBracket = ['knockout', 'double_elimination'].includes(activeTournament.format) ||
+      (activeTournament.format === 'group_knockout' && (editingMatch.stage === 'knockout' || editingMatch.stage === 'third_place'));
+    if (isBracket && activeTournament.matches.some((m) => m.round > editingMatch.round && (m.scoreA !== null || m.scoreB !== null))) {
+      if (!window.confirm('با تغییر این بازی، نتایج دورهای بعدی دیگر معتبر نیستند و پاک می‌شوند. ادامه می‌دهید؟')) return;
+    }
+    const updatedMatches = activeTournament.matches.map((m) => {
+      const downstream = isBracket && m.id !== editingMatch.id && m.round > editingMatch.round;
+      if (downstream) return { ...m, scoreA: null, scoreB: null, winnerId: null, loserId: null };
+      if (m.id === editingMatch.id) return { ...m, participantAId: matchParticipantAInput, participantBId: matchParticipantBInput, scoreA: null, scoreB: null, winnerId: null, loserId: null };
+      return m;
+    });
+    await db.tournaments.update(activeTournament.id, {
+      matches: updatedMatches,
+      championId: null,
+      runnerUpId: null,
+      thirdPlaceId: null,
+      status: 'active',
+      updatedAt: new Date().toISOString(),
+    });
+    setEditingMatch(null);
+    showToast(isBracket ? 'چیدمان اصلاح شد؛ نتایج دورهای بعدی برای جلوگیری از اشتباه پاک شد.' : 'ترکیب این بازی اصلاح شد. نتیجه را دوباره ثبت کنید.');
   };
 
   const matchNeedsTieWinner = (t: Tournament, m: MatchItem): boolean => {
@@ -973,6 +1036,13 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
                     {p.classLabel && (
                       <span className="text-[10px] text-slate-500">({p.classLabel})</span>
                     )}
+                    <button
+                      onClick={() => openParticipantEditor(p)}
+                      className="text-brand-600 hover:text-brand-800"
+                      title="ویرایش نام و مشخصات"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
                     <button
                       onClick={() => handleRemoveParticipant(p.id)}
                       className="text-slate-400 hover:text-rose-500"
@@ -1683,6 +1753,24 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
         </div>
       </Modal>
 
+      {/* Participant Editor Modal */}
+      <Modal open={Boolean(editingParticipant)} onClose={() => setEditingParticipant(null)} title="ویرایش شرکت‌کننده یا تیم">
+        <form onSubmit={saveParticipant} className="space-y-4">
+          <div>
+            <label className="label-text">نام تیم / شرکت‌کننده *</label>
+            <input required autoFocus value={participantNameInput} onChange={(e) => setParticipantNameInput(e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="label-text">کلاس / گروه</label>
+            <input value={participantClassInput} onChange={(e) => setParticipantClassInput(e.target.value)} className="input-field" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setEditingParticipant(null)} className="btn-secondary">انصراف</button>
+            <button type="submit" className="btn-primary">ذخیره اصلاحات</button>
+          </div>
+        </form>
+      </Modal>
+
       {/* Match Score Editor Modal */}
       <Modal
         open={Boolean(editingMatch)}
@@ -1691,6 +1779,23 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
       >
         {editingMatch && activeTournament && (
           <form onSubmit={saveMatchResult} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label-text">شرکت‌کننده اول این بازی</label>
+                <select value={matchParticipantAInput} onChange={(e) => setMatchParticipantAInput(e.target.value)} className="input-field">
+                  {activeTournament.participants.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label-text">شرکت‌کننده دوم این بازی</label>
+                <select value={matchParticipantBInput} onChange={(e) => setMatchParticipantBInput(e.target.value)} className="input-field">
+                  {activeTournament.participants.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </div>
+            </div>
+            <button type="button" onClick={saveMatchPairing} className="btn-secondary w-full">
+              اصلاح چیدمان این بازی (قرعه‌کشی)
+            </button>
             <div className="grid grid-cols-2 gap-4 items-center text-center">
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
                 <div className="font-bold text-sm mb-2">
