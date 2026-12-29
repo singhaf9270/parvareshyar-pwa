@@ -404,11 +404,11 @@ export const ActivitiesModule: React.FC<ModuleProps> = ({
             <div className="flex items-center gap-2"><History className="w-5 h-5 text-emerald-600" /><div>
               <h2 className="font-bold text-sm">فعالیت‌هایی که قبلاً انجام شده‌اند</h2><p className="text-[11px] text-slate-500">شامل فعالیت‌ها، مسابقات و اردوهای ثبت‌شده</p>
             </div></div>
-            <div className="space-y-1.5 max-h-52 overflow-y-auto">{completedHistory.length === 0 ? <p className="text-xs text-slate-500 py-2">هنوز فعالیت تکمیل‌شده‌ای در سوابق ثبت نشده است. با تغییر وضعیت فعالیت، مسابقه یا اردو به «انجام‌شده»، اینجا نمایش داده می‌شود.</p> : completedHistory.slice(0, 12).map((item) => {
+            <div className="space-y-1.5 max-h-52 overflow-y-auto">{completedHistory.length === 0 ? <p className="text-xs text-slate-500 py-2">هنوز فعالیت تکمیل‌شده‌ای در سوابق ثبت نشده است. با تغییر وضعیت فعالیت، مسابقه یا اردو به «انجام‌شده»، اینجا نمایش داده می‌شود.</p> : completedHistory.slice(0, 12).map((item) => (
               <div key={`${item.kind}-${item.id}`} className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
                 <span className="truncate">{item.title}</span><span className="text-[10px] text-emerald-700 dark:text-emerald-400 shrink-0">{item.kind} · انجام‌شده</span>
               </div>
-            )})}</div>
+            ))}</div>
           </section>
         </div>
 
