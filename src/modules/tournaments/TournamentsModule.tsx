@@ -95,6 +95,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
   const [editingParticipant, setEditingParticipant] = useState<TournamentParticipant | null>(null);
   const [participantNameInput, setParticipantNameInput] = useState('');
   const [participantClassInput, setParticipantClassInput] = useState('');
+  const [participantMembersInput, setParticipantMembersInput] = useState('');
   const [matchParticipantAInput, setMatchParticipantAInput] = useState('');
   const [matchParticipantBInput, setMatchParticipantBInput] = useState('');
   const [groupViewTab, setGroupViewTab] = useState<'groups' | 'knockout'>('groups');
@@ -239,10 +240,18 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
         .map((l) => l.trim())
         .filter(Boolean);
       for (const line of lines) {
+        const separator = line.indexOf(':');
+        const teamName = separator > 0 ? line.slice(0, separator).trim() : line;
+        const membersText = separator > 0 ? line.slice(separator + 1).trim() : '';
+        const members = membersText
+          .split(/[،,؛;]/)
+          .map((name) => name.trim())
+          .filter(Boolean);
         additions.push({
           id: generateId('prt'),
-          name: line,
+          name: teamName,
           classLabel: manualClass.trim() || undefined,
+          members: members.length ? members : undefined,
         });
       }
     }
@@ -264,6 +273,7 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     setEditingParticipant(participant);
     setParticipantNameInput(participant.name);
     setParticipantClassInput(participant.classLabel || '');
+    setParticipantMembersInput((participant.members || []).join('\n'));
   };
 
   const saveParticipant = async (e: React.FormEvent) => {
@@ -272,7 +282,12 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
     await db.tournaments.update(activeTournament.id, {
       participants: activeTournament.participants.map((p) =>
         p.id === editingParticipant.id
-          ? { ...p, name: participantNameInput.trim(), classLabel: participantClassInput.trim() || undefined }
+          ? {
+              ...p,
+              name: participantNameInput.trim(),
+              classLabel: participantClassInput.trim() || undefined,
+              members: participantMembersInput.split('\n').map((name) => name.trim()).filter(Boolean),
+            }
           : p
       ),
       updatedAt: new Date().toISOString(),
@@ -1039,6 +1054,9 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
                     {p.classLabel && (
                       <span className="text-[10px] text-slate-500">({p.classLabel})</span>
                     )}
+                    {p.members?.length ? (
+                      <span className="text-[10px] text-slate-500">· {toPersianDigits(p.members.length)} عضو</span>
+                    ) : null}
                     <button
                       onClick={() => openParticipantEditor(p)}
                       className="text-brand-600 hover:text-brand-800"
@@ -1721,14 +1739,18 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
           )}
 
           <div>
-            <label className="label-text">افزودن دستی نام تیم یا شرکت‌کننده (هر خط یک نام)</label>
+            <label className="label-text">افزودن دستی تیم یا شرکت‌کننده (هر خط یک مورد)</label>
             <textarea
               rows={3}
               value={manualName}
               onChange={(e) => setManualName(e.target.value)}
               className="input-field"
-              placeholder={'تیم کلاس چهارم ۱\nتیم کلاس پنجم ۱\nتیم کلاس ششم ۱'}
+              placeholder={'تیم کلاس چهارم ۱: علی، محمد، رضا\nتیم کلاس پنجم ۱: امیر، حسین\nتیم کلاس ششم ۱'}
             />
+          </div>
+
+          <div>
+            <p className="text-[11px] text-slate-500 mt-1">برای ثبت اعضای تیم، بعد از نام تیم علامت «:» بگذارید و نام اعضا را با ویرگول جدا کنید. مثال: تیم الف: علی، محمد، رضا</p>
           </div>
 
           <div>
@@ -1766,6 +1788,11 @@ export const TournamentsModule: React.FC<ModuleProps> = ({
           <div>
             <label className="label-text">کلاس / گروه</label>
             <input value={participantClassInput} onChange={(e) => setParticipantClassInput(e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="label-text">اعضای تیم (هر نفر در یک خط)</label>
+            <textarea rows={4} value={participantMembersInput} onChange={(e) => setParticipantMembersInput(e.target.value)} className="input-field" placeholder={'علی\nمحمد\nرضا'} />
+            <p className="text-[11px] text-slate-500 mt-1">اگر این مورد یک تیم است، اعضای آن را اینجا وارد کنید؛ برای شرکت‌کننده انفرادی خالی بگذارید.</p>
           </div>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setEditingParticipant(null)} className="btn-secondary">انصراف</button>
