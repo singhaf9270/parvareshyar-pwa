@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   Flag,
   Plus,
+  Pencil,
   Printer,
   Search,
   Sunrise,
@@ -31,7 +32,7 @@ import {
 import { openPrintableReport } from '../../core/export/printExporter';
 import { useToast } from '../../core/hooks/useToast';
 import { Modal } from '../../shared/components/Modal';
-import type { ActivityCategory, PriorityStatus } from '../../core/types';
+import type { ActivityCategory, PriorityStatus, MinistryPriorityItem, CouncilPlanItem } from '../../core/types';
 import type { ModuleProps } from '../../core/types/module';
 
 const PRIO_STATUS_META: Record<PriorityStatus, { label: string; color: string }> = {
@@ -78,6 +79,14 @@ export const StrategicPlanModule: React.FC<ModuleProps> = ({
   const [newCouncilMonth, setNewCouncilMonth] = useState(7);
   const [newCouncilTitle, setNewCouncilTitle] = useState('');
   const [newCouncilDesc, setNewCouncilDesc] = useState('');
+  const [editingCouncil, setEditingCouncil] = useState<CouncilPlanItem | null>(null);
+  const [councilEditMonth, setCouncilEditMonth] = useState(7);
+  const [councilEditTitle, setCouncilEditTitle] = useState('');
+  const [councilEditDesc, setCouncilEditDesc] = useState('');
+  const [editingPriority, setEditingPriority] = useState<MinistryPriorityItem | null>(null);
+  const [priorityEditArea, setPriorityEditArea] = useState('');
+  const [priorityEditTitle, setPriorityEditTitle] = useState('');
+  const [priorityEditTarget, setPriorityEditTarget] = useState('');
 
   useEffect(() => {
     if (incomingPayload?.action === 'catalog') {
@@ -138,6 +147,13 @@ export const StrategicPlanModule: React.FC<ModuleProps> = ({
     });
   }, [catSearch, catSectionFilter, catDomainFilter]);
 
+  const openPriorityEditor = (item: MinistryPriorityItem) => { setEditingPriority(item); setPriorityEditArea(item.area); setPriorityEditTitle(item.title); setPriorityEditTarget(item.minimumTarget); };
+  const savePriorityDetails = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!editingPriority || !priorityEditTitle.trim()) return;
+    await db.ministryPriorities.update(editingPriority.id, { area: priorityEditArea.trim(), title: priorityEditTitle.trim(), minimumTarget: priorityEditTarget.trim(), updatedAt: new Date().toISOString() });
+    setEditingPriority(null); showToast('مشخصات شاخص ویرایش شد.');
+  };
+
   const updatePriorityStatus = async (id: string, status: PriorityStatus) => {
     await db.ministryPriorities.update(id, { status, updatedAt: new Date().toISOString() });
     showToast('وضعیت شاخص اولویت به‌روزرسانی شد');
@@ -150,6 +166,13 @@ export const StrategicPlanModule: React.FC<ModuleProps> = ({
   const toggleCouncilDone = async (id: string, done: boolean) => {
     await db.councilPlan.update(id, { done: !done });
     showToast(!done ? 'اقدام شورا تیک خورد' : 'وضعیت اقدام شورا تغییر کرد');
+  };
+
+  const openCouncilEditor = (item: CouncilPlanItem) => { setEditingCouncil(item); setCouncilEditMonth(item.monthNumber); setCouncilEditTitle(item.title); setCouncilEditDesc(item.description); setCouncilModalOpen(true); };
+  const saveCouncilItem = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!editingCouncil || !councilEditTitle.trim()) return;
+    await db.councilPlan.update(editingCouncil.id, { monthNumber: councilEditMonth, monthName: JALALI_MONTHS[councilEditMonth - 1], title: councilEditTitle.trim(), description: councilEditDesc.trim() });
+    setEditingCouncil(null); setCouncilModalOpen(false); showToast('مصوبه شورا ویرایش شد.');
   };
 
   const handleAddCouncilItem = async (e: React.FormEvent) => {
@@ -337,13 +360,13 @@ export const StrategicPlanModule: React.FC<ModuleProps> = ({
                 {filteredPriorities.map((item) => (
                   <tr key={item.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0">
                     <td className="py-3 px-4 font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {item.area}
+                      <button onClick={() => openPriorityEditor(item)} className="text-right hover:text-brand-700" title="ویرایش شاخص">{item.area}</button>
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white max-w-md">
-                      {item.title}
+                      <button onClick={() => openPriorityEditor(item)} className="text-right hover:text-brand-700" title="ویرایش شاخص">{item.title}</button>
                     </td>
                     <td className="py-3 px-4 text-brand-700 dark:text-brand-400 font-semibold whitespace-nowrap">
-                      {item.minimumTarget}
+                      <button onClick={() => openPriorityEditor(item)} className="text-right hover:text-brand-700" title="ویرایش شاخص">{item.minimumTarget}</button>
                     </td>
                     <td className="py-3 px-4">
                       <select
@@ -443,6 +466,7 @@ export const StrategicPlanModule: React.FC<ModuleProps> = ({
                         {item.monthName}
                       </span>
                       <span className="text-[10px] text-slate-400">{item.primaryDomain}</span>
+                      <button onClick={() => openCouncilEditor(item)} className="text-brand-700 p-1" title="ویرایش مصوبه"><Pencil className="w-3.5 h-3.5" /></button>
                     </div>
                     <h4 className={`font-bold text-sm ${item.done ? 'line-through text-slate-400' : ''}`}>
                       {item.title}
@@ -508,9 +532,7 @@ export const StrategicPlanModule: React.FC<ModuleProps> = ({
                   <span className="font-black text-base text-brand-700 dark:text-brand-400">
                     {day.dayName}
                   </span>
-                  <span className="px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-xs font-bold">
-                    {day.theme}
-                  </span>
+                  <input aria-label={`محور ${day.dayName}`} defaultValue={day.theme} onBlur={(e) => updateMorningDay(day.id, { theme: e.target.value })} className="input-field !w-36 !py-1 text-xs font-bold" />
                 </div>
 
                 <div>
@@ -797,18 +819,27 @@ export const StrategicPlanModule: React.FC<ModuleProps> = ({
         </div>
       )}
 
+      <Modal open={Boolean(editingPriority)} onClose={() => setEditingPriority(null)} title="ویرایش شاخص اولویت‌دار">
+        <form onSubmit={savePriorityDetails} className="space-y-4">
+          <div><label className="label-text">حوزه</label><input className="input-field" value={priorityEditArea} onChange={(e) => setPriorityEditArea(e.target.value)} /></div>
+          <div><label className="label-text">عنوان برنامه / شاخص</label><input required className="input-field" value={priorityEditTitle} onChange={(e) => setPriorityEditTitle(e.target.value)} /></div>
+          <div><label className="label-text">کمینه میزان مورد انتظار</label><textarea rows={2} className="input-field" value={priorityEditTarget} onChange={(e) => setPriorityEditTarget(e.target.value)} /></div>
+          <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingPriority(null)} className="btn-secondary">انصراف</button><button type="submit" className="btn-primary">ذخیره تغییرات</button></div>
+        </form>
+      </Modal>
+
       {/* Add Custom Council Plan Modal */}
       <Modal
         open={councilModalOpen}
-        onClose={() => setCouncilModalOpen(false)}
-        title="افزودن جلسه یا طرح جدید شورای دانش‌آموزی"
+        onClose={() => { setCouncilModalOpen(false); setEditingCouncil(null); }}
+        title={editingCouncil ? 'ویرایش جلسه / مصوبه شورا' : 'افزودن جلسه یا طرح جدید شورای دانش‌آموزی'}
       >
-        <form onSubmit={handleAddCouncilItem} className="space-y-4">
+        <form onSubmit={editingCouncil ? saveCouncilItem : handleAddCouncilItem} className="space-y-4">
           <div>
             <label className="label-text">ماه اجرا</label>
             <select
-              value={newCouncilMonth}
-              onChange={(e) => setNewCouncilMonth(Number(e.target.value))}
+              value={editingCouncil ? councilEditMonth : newCouncilMonth}
+              onChange={(e) => editingCouncil ? setCouncilEditMonth(Number(e.target.value)) : setNewCouncilMonth(Number(e.target.value))}
               className="input-field"
             >
               {JALALI_MONTHS.map((m, idx) => (
@@ -822,8 +853,8 @@ export const StrategicPlanModule: React.FC<ModuleProps> = ({
             <label className="label-text">عنوان اقدام یا مصوبه شورا *</label>
             <input
               required
-              value={newCouncilTitle}
-              onChange={(e) => setNewCouncilTitle(e.target.value)}
+              value={editingCouncil ? councilEditTitle : newCouncilTitle}
+              onChange={(e) => editingCouncil ? setCouncilEditTitle(e.target.value) : setNewCouncilTitle(e.target.value)}
               className="input-field"
               placeholder="مثلاً: اجرای پویش حیاط پاک به پیشنهاد کمیته بهداشت شورا"
             />
@@ -832,8 +863,8 @@ export const StrategicPlanModule: React.FC<ModuleProps> = ({
             <label className="label-text">توضیحات</label>
             <textarea
               rows={2}
-              value={newCouncilDesc}
-              onChange={(e) => setNewCouncilDesc(e.target.value)}
+              value={editingCouncil ? councilEditDesc : newCouncilDesc}
+              onChange={(e) => editingCouncil ? setCouncilEditDesc(e.target.value) : setNewCouncilDesc(e.target.value)}
               className="input-field"
             />
           </div>
@@ -842,7 +873,7 @@ export const StrategicPlanModule: React.FC<ModuleProps> = ({
               انصراف
             </button>
             <button type="submit" className="btn-primary">
-              ثبت در برنامه شورا
+              {editingCouncil ? 'ذخیره تغییرات' : 'ثبت در برنامه شورا'}
             </button>
           </div>
         </form>
